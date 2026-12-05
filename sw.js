@@ -1,0 +1,73 @@
+/* Burak & Merve English: service worker (internetsiz açılma).
+   Kendi dosyalarımız: önce internetten taze hâli denenir (içerik sık güncelleniyor),
+   3 saniyede gelmezse ya da internet yoksa kayıtlı kopya kullanılır.
+   Google yazı tipleri: bir kez inince kayıtlı kopyadan gelir.
+   Yeni sürüm yayınlarken VERSION'ı artırmak yeterli. */
+const VERSION = 'bm-eng-sw-1';
+const SHELL = [
+  './',
+  'index.html',
+  'content.js',
+  'css/style.css',
+  'js/app.js',
+  'js/pwa.js',
+  'manifest.json',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
+  'icons/apple-touch-icon.png'
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(
+    caches.open(VERSION)
+      .then(c => Promise.all(SHELL.map(u => c.add(new Request(u, {cache: 'reload'})).catch(() => {}))))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+function timeout(ms) { return new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms)); }
+
+async function networkFirst(req) {
+  const cache = await caches.open(VERSION);
+  const net = fetch(req).then(res => {
+    if (res && res.ok) cache.put(req, res.clone());
+    return res;
+  });
+  try {
+    return await Promise.race([net, timeout(3000)]);
+  } catch (err) {
+    const hit = await cache.match(req, {ignoreSearch: true}) ||
+      (req.mode === 'navigate' ? await cache.match('index.html') : null);
+    if (hit) return hit;
+    return net; // kayıt yoksa ağı beklemeye devam et
+  }
+}
+
+async function cacheFirst(req) {
+  const cache = await caches.open(VERSION);
+  const hit = await cache.match(req);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
+  return res;
+}
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin === self.location.origin) {
+    e.respondWith(networkFirst(req));
+  } else if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    e.respondWith(cacheFirst(req));
+  }
+});

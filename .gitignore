@@ -1,0 +1,10 @@
+# Yayına (GitHub'a) gitmeyecek dosyalar: kişisel fotoğraflar, yedekler, ham görseller
+IMG_*.jpg
+IMG_*.JPG
+IMG_*.HEIC
+*.zip
+assets/fotograflar/
+assets/karakterler/ham/
+veri/
+.claude/
+.DS_Store
