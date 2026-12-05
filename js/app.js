@@ -319,6 +319,7 @@ mic(i){const T=SPKT[+i];if(!T)return;const b=spkBtn(i,'mic'),g=SPKG;
  (st,txt)=>{if(st==='start')live('Şimdi İngilizce söyleyin 🎤','Durum: dinleme başladı');
   else if(st==='audio')live('Şimdi İngilizce söyleyin 🎤','Durum: mikrofon açık');
   else if(st==='speech')live('Sizi duyuyorum… 👂','Durum: ses algılandı');
+  else if(st==='retry')live('Bir saniye, mikrofonu yeniden açıyorum…','Durum: yeniden deneniyor');
   else if(st==='partial')live('Sizi duyuyorum… bitince düğmeye dokunun 👂','Duyduğum: “'+txt+'”')})},
 rec(i){const T=SPKT[+i];if(!T)return;SPK.unlock();const g=SPKG;
  if(SPK.recording()){SPK.stopRecord();return}

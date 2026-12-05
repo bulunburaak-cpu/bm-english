@@ -7,7 +7,7 @@
 (function(){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const canListen=()=>!!SR;
-const canRecord=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+const canRecord=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&(window.AudioContext||window.webkitAudioContext));
 
 /* ---------- Metni karşılaştırılabilir hâle getir ---------- */
 const ONES=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
@@ -73,24 +73,25 @@ function compare(targets,heardList){let best=null;
 /* ---------- iPhone ses oturumu ----------
    Mikrofon açılınca iPhone sesi kulaklık hoparlöründen (kulağa tutulan yerden) çok kısık verir.
    Mikrofon kapanınca normal hoparlöre geri dönülür (iOS 17+ Safari'de navigator.audioSession). */
-function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
+function session(t){try{if(navigator.audioSession&&navigator.audioSession.type!==t)navigator.audioSession.type=t}catch(e){}}
+// Oyunun efekt sesleri (zil vb.) açık kalırsa iPhone ikinci dinlemeyi kesebiliyor: önce sustur
+function quiet(){try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}try{window.SND&&SND.pause&&SND.pause()}catch(e){}}
 
 /* ---------- Dinle ---------- */
 let rec=null;
 function stopListen(){if(rec){try{rec.stop()}catch(e){}}}
 // cb({heard:[...]} | {error:'...'}) bir kez çağrılır; on(durum, metin) ara bilgiler içindir
-function listen(cb,on){on=on||(()=>{});
+function listen(cb,on,tries){on=on||(()=>{});tries=tries||0;
   if(!SR){cb({error:'unsupported'});return}
   if(rec){try{rec.abort()}catch(e){}rec=null}
-  try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}
-  let done=false,heard=[],guard;
-  const fin=x=>{if(done)return;done=true;clearTimeout(guard);rec=null;session('playback');cb(x)};
+  if(!tries){quiet();session('auto')}
+  let done=false,heard=[],guard,started=0,me=null;
+  const fin=x=>{if(done)return;done=true;clearTimeout(guard);if(rec===me)rec=null;cb(x)};
   try{
-    session('play-and-record');
-    const r=new SR();rec=r;
+    const r=new SR();rec=me=r;
     // interimResults: iPhone sonucu çoğu zaman "kesin" diye işaretlemeden bitiriyor; ara sonuçları da sakla
     r.lang='en-GB';r.interimResults=true;r.continuous=false;r.maxAlternatives=3;
-    r.onstart=()=>on('start');
+    r.onstart=()=>{started=Date.now();on('start')};
     r.onaudiostart=()=>on('audio');
     r.onspeechstart=()=>on('speech');
     r.onresult=e=>{const res=e.results;if(!res||!res.length)return;
@@ -98,40 +99,61 @@ function listen(cb,on){on=on||(()=>{});
       const list=[all];const last=res[res.length-1];
       if(res.length===1)for(let j=1;j<last.length;j++)if(last[j]&&last[j].transcript)list.push(last[j].transcript);
       if(all)heard=list;on('partial',all);
-      if(last.isFinal&&res.length&&Array.from(res).every(x=>x.isFinal))fin({heard})};
-    r.onerror=e=>{const er=e.error||'error';if((er==='no-speech'||er==='aborted')&&heard.length)fin({heard});else fin({error:er})};
+      if(last.isFinal&&Array.from(res).every(x=>x.isFinal))fin({heard})};
+    r.onerror=e=>{const er=e.error||'error';
+      if(heard.length&&(er==='no-speech'||er==='aborted'))return fin({heard});
+      // iPhone ikinci denemede bazen hemen "aborted" diyor: kendiliğinden bir kez daha dene
+      if((er==='aborted'||er==='audio-capture')&&tries<2&&(!started||Date.now()-started<1500)){done=true;clearTimeout(guard);if(rec===me)rec=null;on('retry');setTimeout(()=>listen(cb,on,tries+1),350);return}
+      fin({error:er})};
     r.onend=()=>fin(heard.length?{heard}:{error:'no-speech'});
     r.start();
     // iPhone'da tanıma bazen kendiliğinden bitmez
     guard=setTimeout(()=>{try{r.stop()}catch(e){}setTimeout(()=>fin(heard.length?{heard}:{error:'no-speech'}),900)},10000);
   }catch(e){fin({error:'unsupported'})}}
 
-/* ---------- Kendi sesini kaydet ---------- */
-let mr=null,stream=null,chunks=[],lastUrl=null,autoStop=null,t0=0,info='';
-const recording=()=>!!(mr&&mr.state==='recording');
-function pickType(){let type='';['audio/mp4','audio/aac','audio/webm;codecs=opus','audio/webm'].some(t=>{try{if(MediaRecorder.isTypeSupported(t)){type=t;return true}}catch(e){}return false});return type}
+/* ---------- Kendi sesini kaydet ----------
+   MediaRecorder iPhone'da sürüme göre bozuk/boş dosya verebiliyor. Bu yüzden ses doğrudan
+   mikrofondan alınıp basit bir WAV dosyasına çevrilir (her tarayıcıda çalar). */
+let ctx=null,stream=null,proc=null,src=null,bufs=[],rate=44100,lastUrl=null,autoStop=null,t0=0,info='',onDone=null,isRec=false;
+const recording=()=>isRec;
 function record(onReady,onError,onStart){ // kayıt başlar; stopRecord() ya da 7 sn sonra biter, onReady(url) gelir
-  if(!canRecord()){onError('unsupported');return}
-  try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}
-  session('play-and-record');
+  const A=window.AudioContext||window.webkitAudioContext;
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)||!A){onError('unsupported');return}
+  quiet();
+  // Ses motoru dokunuş anında açılmalı (iPhone kuralı)
+  try{if(!ctx)ctx=new A();if(ctx.state==='suspended')ctx.resume()}catch(e){onError('unsupported');return}
+  isRec=true;bufs=[];info='';t0=Date.now();onDone={onReady,onError};
   navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(s=>{
-    stream=s;chunks=[];const type=pickType();
-    let m;try{m=type?new MediaRecorder(s,{mimeType:type}):new MediaRecorder(s)}catch(e){m=new MediaRecorder(s)}
-    mr=m;
-    m.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-    m.onstop=()=>{clearTimeout(autoStop);release();
-      // iPhone son parçayı bazen stop'tan hemen sonra verir: kısa bekle
-      setTimeout(()=>{if(mr===m)mr=null;
-        const size=chunks.reduce((a,c)=>a+c.size,0),mime=(chunks[0]&&chunks[0].type)||m.mimeType||type||'audio/mp4';
-        info=`${((Date.now()-t0)/1000).toFixed(1)} sn · ${Math.round(size/1024)} KB · ${mime}`;
-        if(!size){onError('empty');return}
-        if(lastUrl)URL.revokeObjectURL(lastUrl);
-        lastUrl=URL.createObjectURL(new Blob(chunks,{type:mime.split(';')[0]}));onReady(lastUrl)},150)};
-    t0=Date.now();m.start(500);onStart&&onStart();autoStop=setTimeout(stopRecord,7000);
-  },err=>{session('playback');onError(err&&(err.name==='NotAllowedError'||err.name==='SecurityError')?'not-allowed':'error')})}
-function stopRecord(){if(recording()){try{mr.requestData&&mr.requestData()}catch(e){}try{mr.stop()}catch(e){release()}}}
+    if(!isRec){s.getTracks().forEach(t=>t.stop());return}
+    stream=s;rate=ctx.sampleRate;
+    try{ctx.resume()}catch(e){}
+    src=ctx.createMediaStreamSource(s);proc=ctx.createScriptProcessor(4096,1,1);
+    proc.onaudioprocess=e=>{if(isRec)bufs.push(new Float32Array(e.inputBuffer.getChannelData(0)))};
+    const mute=ctx.createGain();mute.gain.value=0;src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
+    t0=Date.now();onStart&&onStart();autoStop=setTimeout(stopRecord,7000);
+  },err=>{isRec=false;onDone=null;onError(err&&(err.name==='NotAllowedError'||err.name==='SecurityError')?'not-allowed':'error: '+(err&&err.name||''))})}
+function stopRecord(){if(!isRec)return;isRec=false;clearTimeout(autoStop);
+  const cbs=onDone;onDone=null;
+  try{proc&&proc.disconnect();src&&src.disconnect()}catch(e){}proc=null;src=null;release();
+  if(!cbs)return;
+  const n=bufs.reduce((a,b)=>a+b.length,0);
+  info=`${((Date.now()-t0)/1000).toFixed(1)} sn · ${Math.round(n/rate*10)/10} sn ses · ${rate} Hz`;
+  if(!n){cbs.onError('empty');return}
+  if(lastUrl)URL.revokeObjectURL(lastUrl);
+  lastUrl=URL.createObjectURL(wav(bufs,rate));cbs.onReady(lastUrl)}
 // Mikrofonu bırak: açık kalırsa iPhone sesi kısık verir
-function release(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}session('playback')}
+function release(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+// Kayıt → 16 kHz, 16 bit WAV
+function wav(chunks,inRate){const out=16000,ratio=inRate/out;
+  const all=new Float32Array(chunks.reduce((a,b)=>a+b.length,0));let o=0;chunks.forEach(c=>{all.set(c,o);o+=c.length});
+  const len=Math.floor(all.length/ratio),pcm=new Int16Array(len);let peak=0;
+  for(let i=0;i<len;i++){const v=all[Math.floor(i*ratio)]||0;if(Math.abs(v)>peak)peak=Math.abs(v)}
+  const gain=peak>0&&peak<.5?Math.min(4,.7/peak):1; // kısık kayıtları biraz yükselt
+  for(let i=0;i<len;i++){const v=Math.max(-1,Math.min(1,(all[Math.floor(i*ratio)]||0)*gain));pcm[i]=v<0?v*0x8000:v*0x7fff}
+  const b=new ArrayBuffer(44+pcm.length*2),d=new DataView(b),w=(p,s)=>[...s].forEach((c,i)=>d.setUint8(p+i,c.charCodeAt(0)));
+  w(0,'RIFF');d.setUint32(4,36+pcm.length*2,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);
+  d.setUint32(24,out,true);d.setUint32(28,out*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,pcm.length*2,true);
+  new Int16Array(b,44).set(pcm);return new Blob([b],{type:'audio/wav'})}
 
 /* ---------- Çal ----------
    iPhone'da ses ancak bir dokunuşla başlatılabilir. Bu yüzden çalar dokunuş anında "uyandırılır"
@@ -145,7 +167,7 @@ function silent(){const n=800,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=
 let SIL=null;
 function unlock(){try{const p=getPlayer();if(!p.paused&&p.src&&p.src!==SIL)return;if(!SIL)SIL=silent();p.src=SIL;const q=p.play();if(q&&q.catch)q.catch(()=>{})}catch(e){}}
 // onEnd(true) bitti, onEnd(false, neden) çalınamadı
-function play(url,onEnd){let fired=false;const end=(ok,why)=>{if(!fired){fired=true;onEnd&&onEnd(ok,why)}};
+function play(url,onEnd){let fired=false;const end=(ok,why)=>{if(!fired){fired=true;session('auto');onEnd&&onEnd(ok,why)}};
   try{session('playback');const p=getPlayer();p.onended=()=>end(true);p.onerror=()=>end(false,'dosya açılamadı');
     p.src=url;p.volume=1;try{p.load()}catch(e){}
     const q=p.play();if(q&&q.catch)q.catch(e=>end(false,e&&e.name||'engellendi'))}catch(e){end(false,e&&e.name||'hata')}}

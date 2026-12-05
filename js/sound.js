@@ -38,5 +38,7 @@ const win=()=>play((c,t)=>{
   [1046.5,1318.5,1568,2093].forEach((f,i)=>tone(c,f,t+i*.11,.8,.11));
 });
 
-window.SND={ok,no,win,setMuted:b=>{muted=!!b},muted:()=>muted};
+// Mikrofon açılmadan önce efekt motorunu sustur (iPhone ikisini birden sevmiyor); sonraki dokunuşta kendiliğinden açılır
+const pause=()=>{try{if(ctx&&ctx.state==='running')ctx.suspend()}catch(e){}};
+window.SND={ok,no,win,pause,setMuted:b=>{muted=!!b},muted:()=>muted};
 })();
