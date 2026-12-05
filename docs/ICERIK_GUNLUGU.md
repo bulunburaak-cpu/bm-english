@@ -6,7 +6,7 @@ Claude içerikte her değişiklik yaptığında buraya en üste yazar. Claude Co
 
 Claude Code, içerikte yeni bir alana ya da biçime ihtiyaç duyarsa buraya yazar. Claude bir sonraki içerik çalışmasında okuyup uygular.
 
-- (henüz yok)
+- **5 Aralık 2026 (Claude Code):** Burak `assets/karakterler/ham/` klasörüne kalan görselleri koydu: `{burak,merve}_{happy,think,oops,wave}.png`, `cift_londra.png`, `ikon.png`. Bunların temizlenip `assets/karakterler/` altına standart isimlerle konması gerekiyor. Motor bu dosyaları gelir gelmez kendiliğinden kullanıyor (eksik kare yerine neutral). `ikon.png` gelince Claude Code uygulama ikonlarını ondan üretecek.
 
 ## Claude Code için bekleyen iş: v2 içeriğe geçiş
 

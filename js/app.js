@@ -80,7 +80,7 @@ function setOpts(pool){const it=V.items[V.k];V.opts=shuf([it,...shuf(pool.filter
 function level(){
 const l=LV[V.id];let h='';
 if(V.s===0){const w=W(V.id+V.i);srsSeen(w.id);
-h=`${V.i===0?`<div class="greet">${both(l)?chr('m','sm'):''}${chr('b','sm')}<p><b>Let's go!</b> Hadi başlayalım 💞</p></div>`:''}${l.intro&&V.i===0?`<div class="trap">${l.intro}</div>`:''}<p class="q">Görsele bakın, dinleyin ve kelimeyi birlikte sesli söyleyin.</p><div class="wcard"><div class="emo">${w.e}</div><div class="word">${w.w}</div><div class="trw">${w.tr}</div>
+h=`${V.i===0?`<div class="greet">${both(l)?chr('m','sm'):''}${chr('b','sm')}<p><b>Let's go!</b> Hadi başlayalım 💞</p></div>`:''}${l.intro&&V.i===0?`<div class="trap">${l.intro}</div>`:''}<p class="q">Görsele bakın, 🔊 ile dinleyin ve kelimeyi birlikte sesli söyleyin.</p>${V.i===0?`<p class="hint" style="text-align:center;margin-top:0">Burada seçim yok, söyleyince <b>Sesli söyledik</b>'e dokunun. ${l.words.length} kelimeden sonra <b>Hatırla</b> adımında şıklardan seçeceksiniz.</p>`:''}<div class="wcard"><div class="emo">${w.e}</div><div class="word">${w.w}</div><div class="trw">${w.tr}</div>
 <div class="row"><button class="ico" data-a="say" data-v="${sb(w.w)}" aria-label="Dinle">🔊</button><button class="ico" data-a="say" data-v="${sb(w.w,.6)}" aria-label="Yavaş dinle">🐢</button></div>
 <div class="ex" style="margin-top:14px"><span>${w.ex}</span><button class="ico" data-a="say" data-v="${sb(w.ex)}" aria-label="Cümleyi dinle">🔊</button></div>${w.note?`<div class="note">${w.note}</div>`:''}</div>
 <div class="row">${V.i>0?`<button class="btn soft" data-a="wp">‹</button>`:''}<button class="btn" data-a="wn">Sesli söyledik ›</button></div><p class="count">${V.i+1} / ${l.words.length}</p>`}
