@@ -198,3 +198,7 @@ button:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
 .err-row .meta small{color:var(--mute);margin-top:8px}
 .rep{display:block;width:100%;margin-top:8px;font:13px/1.4 ui-monospace,Menlo,monospace;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:8px}
 .h3 .mute{font:700 13px Nunito,sans-serif;color:var(--mute)}
+/* Atlama düğmesi ve dokunulabilir adımlar */
+.skip{display:block;margin:6px auto 0;padding:0 16px;font-weight:800;font-size:15px;color:var(--plum);text-decoration:underline;text-underline-offset:3px}
+.steps.jump button{font-size:13px;font-weight:800;padding:0 12px;min-height:44px;border-radius:999px;background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.steps.jump button.on{background:var(--plum);color:var(--onplum);border-color:var(--plum)}

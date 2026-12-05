@@ -142,7 +142,9 @@ app.innerHTML=`<div class="whohead"><h1>Kim oynuyor?</h1><p>Hataları ve ilerlem
 function fillS(s,t){if(!/___/.test(s))return s;const parts=t.startsWith('—')?['']:t.split(' … ');let i=0;let r=s.replace(/___/g,()=>parts[Math.min(i++,parts.length-1)]);r=r.replace(/ {2,}/g,' ').replace(/ ([.,!?])/g,'$1').replace(/^ /,'');return r.charAt(0).toUpperCase()+r.slice(1)}
 
 const STEPS=['Kelimeler','Hatırla','Sahne','Birlikte'];
-function lhead(title,k){return `<div class="lhead"><button class="back" data-a="home">‹ Rota</button><h2>${title}</h2>${muteBtn()}</div>${k>=0?`<div class="steps">${STEPS.map((s,i)=>`<span class="${i===k?'on':''}">${s}</span>`).join('')}</div>`:''}`}
+// Bitmiş bölümde adım etiketlerine dokunup istenen adıma gidilebilir
+function lhead(title,k){const jump=V.n==='lv'&&S.done[V.id];
+return `<div class="lhead"><button class="back" data-a="home">‹ Rota</button><h2>${title}</h2>${muteBtn()}</div>${k>=0?`<div class="steps${jump?' jump':''}">${STEPS.map((s,i)=>jump?`<button class="${i===k?'on':''}" data-a="step" data-v="${i}">${s}</button>`:`<span class="${i===k?'on':''}">${s}</span>`).join('')}</div>${jump?'<p class="hint" style="margin:-4px 4px 12px">Bu bölümü bitirdiniz: istediğiniz adıma dokunun.</p>':''}`:''}`}
 
 /* Geri bildirim kutuları */
 const tagChip=t=>t?`<span class="tagc">${tagName(t)}</span>`:'';
@@ -174,10 +176,10 @@ return btns+fb}
 function level(){
 const l=LV[V.id],pl=PL(l);let h='';
 if(V.s===0){const w=W(V.id+V.i);srsSeen(w.id);
-h=`${V.i===0?`<div class="greet">${pl.map(x=>chr(x,'sm')).join('')}<p><b>Let's go!</b> Hadi başlayalım 💞</p></div>`:''}${l.intro&&V.i===0?`<div class="trap">${l.intro}</div>`:''}<p class="q">Görsele bakın, 🔊 ile dinleyin ve kelimeyi birlikte sesli söyleyin.</p>${V.i===0?`<p class="hint" style="text-align:center;margin-top:0">Burada seçim yok, söyleyince <b>Sesli söyledik</b>'e dokunun. ${l.words.length} kelimeden sonra <b>Hatırla</b> adımında şıklardan seçeceksiniz.</p>`:''}<div class="wcard"><div class="emo">${w.e}</div><div class="word">${w.w}</div><div class="trw">${w.tr}${w.lvl?` <span class="lvl">${w.lvl}</span>`:''}</div>${w.oku?`<div class="oku">Okunuşu: ${w.oku}</div>`:''}
+h=`${V.i===0?`<div class="greet">${pl.map(x=>chr(x,'sm')).join('')}<p><b>Let's go!</b> Hadi başlayalım 💞</p></div>`:''}${l.intro&&V.i===0?`<div class="trap">${l.intro}</div>`:''}<p class="q">Görsele bakın, 🔊 ile dinleyin ve kelimeyi birlikte sesli söyleyin.</p>${V.i===0?`<p class="hint" style="text-align:center;margin-top:0">Burada seçim yok, söyleyince <b>Sesli söyledik</b>'e dokunun. Şıklar <b>Hatırla</b> adımında; kelimeleri biliyorsanız alttaki <b>Biliyoruz, teste geç</b> ile hemen başlayın.</p>`:''}<div class="wcard"><div class="emo">${w.e}</div><div class="word">${w.w}</div><div class="trw">${w.tr}${w.lvl?` <span class="lvl">${w.lvl}</span>`:''}</div>${w.oku?`<div class="oku">Okunuşu: ${w.oku}</div>`:''}
 <div class="row"><button class="ico" data-a="say" data-v="${sb(w.w)}" aria-label="Dinle">🔊</button><button class="ico" data-a="say" data-v="${sb(w.w,.6)}" aria-label="Yavaş dinle">🐢</button></div>
 <div class="ex" style="margin-top:14px"><span>${w.ex}${w.exTr?`<span class="extr">${w.exTr}</span>`:''}</span><button class="ico" data-a="say" data-v="${sb(w.ex)}" aria-label="Cümleyi dinle">🔊</button></div>${w.note?`<div class="note">${w.note}</div>`:''}</div>
-<div class="row">${V.i>0?`<button class="btn soft" data-a="wp">‹</button>`:''}<button class="btn" data-a="wn">Sesli söyledik ›</button></div><p class="count">${V.i+1} / ${l.words.length}</p>`}
+<div class="row">${V.i>0?`<button class="btn soft" data-a="wp">‹</button>`:''}<button class="btn" data-a="wn">Sesli söyledik ›</button></div><button class="skip" data-a="wskip">Biliyoruz, teste geç ›</button><p class="count">${V.i+1} / ${l.words.length}</p>`}
 else if(V.s===1)h=quizBlock();
 else if(V.s===2){const sc=l.scene[V.t],me=sc.who;
 const bub=(c,who,t,tr,tools)=>`<div class="bub ${c}"><small>${who}</small>${t}${tr?`<div class="t2">${tr}</div>`:''}${tools||''}</div>`;
@@ -263,7 +265,14 @@ open(id){V={n:'lv',id,s:0,i:0,mist:0};render();top();PL(LV[id]).forEach(w=>CH.re
 photo(w){document.getElementById('f'+w).click()},
 say(i){const s=SAY[+i];if(s)say(s[0],s[1],s[2])},
 mute(){S.mute=!S.mute;SND.setMuted(S.mute);render();if(!S.mute)SND.ok()},
-wn(){const l=LV[V.id];if(V.i<l.words.length-1)V.i++;else{V.s=1;V.k=0;const pool=ALL.filter(x=>x.lid===V.id);V.items=shuf(pool);setOpts(pool)}render();top()},
+wn(){const l=LV[V.id];if(V.i<l.words.length-1){V.i++;render();top()}else A.step(1)},
+// Kelimeleri atla: hepsi tekrar listesine girsin, Hatırla adımı başlasın
+wskip(){LV[V.id].words.forEach((w,i)=>srsSeen(V.id+i));A.step(1)},
+step(k){k=+k;const l=LV[V.id];V.sugNow=null;
+ if(k===0){V.s=0;V.i=0;render();top()}
+ else if(k===1){V.s=1;V.k=0;const pool=ALL.filter(x=>x.lid===V.id);V.items=shuf(pool);setOpts(pool);render();top()}
+ else if(k===2){V.s=2;V.t=0;V.log=[];newTurn();render();top();PL(l).forEach(w=>CH.react(w,'wave'));say(l.scene[0].npc,0,'n')}
+ else{V.s=3;render();top()}},
 wp(){V.i--;render()},
 qa(i){i=+i;const it=V.items[V.k],ok=V.opts[i].id===it.id,who=S.who;V.ans=i;srs(it.id,ok);
  if(ok){S.hearts++;stat(who,true)}else{V.mist=(V.mist||0)+1;logErr(who,'kelime',`${LV[it.lid].t} · kelime`,`${it.e} → ${V.opts[i].w}`,`${it.e} = ${it.w} (${it.tr})`)}
@@ -271,7 +280,7 @@ qa(i){i=+i;const it=V.items[V.k],ok=V.opts[i].id===it.id,who=S.who;V.ans=i;srs(i
 qn(){V.k++;V.sugNow=null;
  if(V.n==='rev'){prepRev();render();top();return}
  if(V.k<V.items.length){setOpts(ALL.filter(x=>x.lid===V.id));render();top()}
- else{V.s=2;V.t=0;V.log=[];newTurn();render();top();const l=LV[V.id];PL(l).forEach(w=>CH.react(w,'wave'));say(l.scene[0].npc,0,'n')}},
+ else A.step(2)},
 sa(i){i=+i;const l=LV[V.id],sc=l.scene[V.t],o=sc.opts[i],me=sc.who,who=actor(me);
  if(o.ok){V.got=i;const first=!V.wr.length;if(first){S.hearts+=o.ok===true?1:.5;stat(who,true)}render();cheer([me],true);say(o.t,0,me)}
  else{V.wr.push(i);V.mist++;logErr(who,o.tag,`${l.t} · tur ${V.t+1}`,o.t,o.fix||bestOf(sc.opts).t);srs(sid(V.id,sc),false);render();cheer([me],false)}},
