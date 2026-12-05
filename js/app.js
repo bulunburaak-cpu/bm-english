@@ -102,7 +102,10 @@ const due=()=>Object.keys(S.srs).filter(id=>S.srs[id].d<=day()).map(id=>IT[id]).
 
 /* Kim oynuyor? İkimiz seçiliyse sahne hatası sırası gelen kişiye yazılır */
 const actor=turnWho=>S.who==='biz'?(turnWho||'biz'):S.who;
-const gramWho=()=>S.who==='biz'?'b':S.who;
+// Gramer dersi kimin: Merve'nin dersleri who:"m"; İkimiz seçiliyse hata dersin sahibine yazılır
+const gramWho=gid=>{const g=GR[gid||V.id];return S.who==='biz'?((g&&g.who)||'b'):S.who};
+// Ders önerisi: Merve'nin hatasına kendi (A1–A2) dersi, diğerlerine Burak'ın dersleri
+const lessonFor=(who,tag)=>who==='m'&&C.TAGSM?C.TAGSM[tag]:TAGLESSON[tag];
 function stat(who,ok){const s=S.stat[who]||(S.stat[who]={ok:0,no:0});ok?s.ok++:s.no++}
 
 /* Hata defteri: her yanlış seçim kişi, etiket ve düzeltmesiyle kaydedilir.
@@ -112,7 +115,7 @@ function logErr(who,tag,where,said,fix){tag=tag||'diger';
  // Ayrıntılar son 400 kayıtta kalır; kişi + etiket toplamları hiç silinmez
  const sm=S.errSum[who]||(S.errSum[who]={});sm[tag]=(sm[tag]||0)+1;
  stat(who,false);
- const les=TAGLESSON[tag];
+ const les=lessonFor(who,tag);
  if(les&&GR[les]&&!(V.n==='gram'&&V.id===les)){const n=sm[tag];
   if(n>=3&&n%3===0){V.sugNow={who,tag,lesson:les,n};if(!S.sug.some(x=>x.lesson===les&&x.who===who))S.sug.push({who,tag,lesson:les})}}
  save()}
@@ -146,6 +149,7 @@ ${cift||art?'':'<p class="hint">Fotoğrafınızı eklemek için yuvarlaklara dok
 <div class="row2"><button class="btn" data-a="rev">🔁 Tekrar · ${d}</button><button class="btn soft" data-a="errs">📒 Hata defteri · ${ne}</button></div>
 ${sugCard()}
 <h2 class="sec">Seyahat rotası</h2><p class="hint" style="margin-top:-4px">Duraklar sırayla açılır: bir durağı bitirince (Birlikte görevi dahil) sıradaki açılır.</p>${route(C.TRIP)}${(C.SOON||[]).map(soon).join('')}
+${C.MGR&&C.MGR.length?`<h2 class="sec">Merve'nin gramer yolu</h2><p class="hint" style="margin-top:-4px">Kısa ve hemen işe yarayan kurallar (A1–A2).</p>${route(C.MGR)}${(C.SOONM||[]).map(soon).join('')}`:''}
 <h2 class="sec">Burak'ın kariyer yolu</h2>${route(C.CAREER)}${(C.SOONJ||[]).map(soon).join('')}
 <div class="date"><h3>Bu akşamın görevi 💞</h3><p>${C.DATES[day()%C.DATES.length]}</p></div>`}
 
@@ -250,7 +254,7 @@ const errTotal=who=>errStats(who).reduce((a,x)=>a+x[1],0);
 function errs(){
 const who=V.who||'all';const list=S.err.filter(e=>who==='all'||e.who===who);
 const top=errStats(who),mx=top.length?top[0][1]:1;
-const lesson=top.length&&TAGLESSON[top[0][0]]&&top[0][1]>=3&&GR[TAGLESSON[top[0][0]]]?TAGLESSON[top[0][0]]:null;
+const lw=top.length?lessonFor(who,top[0][0]):null;const lesson=lw&&top[0][1]>=3&&GR[lw]?lw:null;
 const cnt=w=>errTotal(w);
 const seg=[['all','Hepsi'],['b','Burak'],['m','Merve'],['biz','İkimiz']].map(x=>`<button class="${who===x[0]?'on':''}" data-a="ew" data-v="${x[0]}">${x[1]} <small>${cnt(x[0])}</small></button>`).join('');
 const rows=list.slice(-20).reverse().map(e=>`<div class="err-row"><s>${e.said}</s>${e.fix?`<div class="fix"><span>Doğrusu</span>${e.fix}</div>`:''}<div class="meta">${tagChip(e.tag)}<small>${N[e.who]||''} · ${e.where}</small></div></div>`).join('');
@@ -314,7 +318,7 @@ gn(){const g=GR[V.id];V.k++;V.ans=null;V.sugNow=null;const end=V.k>=g.q.length;
  render();top();if(end)setTimeout(()=>{CH.react(gramWho()==='m'?'m':'b','happy');SND.win()},250)},
 rev(){V={n:'rev',k:0,items:shuf(due()).slice(0,15)};prepRev();render();top()},
 ra(i){i=+i;if(V.ans!=null)return;const it=V.items[V.k],sc=it.k==='s'?it.sc:null,opts=sc?sc.opts:it.q.opts,o=opts[i];V.ans=i;
- const who=sc?actor(sc.who):gramWho();
+ const who=sc?actor(sc.who):gramWho(it.gid);
  srs(it.id,o.ok===true);
  if(o.ok){S.hearts+=o.ok===true?1:.5;stat(who,true)}
  else{const best=bestOf(opts);if(sc)logErr(who,o.tag,`Tekrar · ${LV[it.lid].t}`,o.t,o.fix||best.t);else logErr(who,o.tag,`Tekrar · ${GR[it.gid].t}`,fillS(it.q.s,o.t),fillS(it.q.s,best.t))}
