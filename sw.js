@@ -3,19 +3,37 @@
    3 saniyede gelmezse ya da internet yoksa kayıtlı kopya kullanılır.
    Google yazı tipleri: bir kez inince kayıtlı kopyadan gelir.
    Yeni sürüm yayınlarken VERSION'ı artırmak yeterli. */
-const VERSION = 'bm-eng-sw-1';
+const VERSION = 'bm-eng-sw-2';
 const SHELL = [
   './',
   'index.html',
   'content.js',
   'css/style.css',
+  'js/chars.js',
+  'js/sound.js',
   'js/app.js',
   'js/pwa.js',
   'manifest.json',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
-  'icons/apple-touch-icon.png'
+  'icons/apple-touch-icon.png',
+  // Karakterler: henüz olmayanlar sessizce atlanır
+  'assets/karakterler/burak_neutral.png',
+  'assets/karakterler/burak_blink.png',
+  'assets/karakterler/burak_talk.png',
+  'assets/karakterler/burak_happy.png',
+  'assets/karakterler/burak_think.png',
+  'assets/karakterler/burak_oops.png',
+  'assets/karakterler/burak_wave.png',
+  'assets/karakterler/merve_neutral.png',
+  'assets/karakterler/merve_blink.png',
+  'assets/karakterler/merve_talk.png',
+  'assets/karakterler/merve_happy.png',
+  'assets/karakterler/merve_think.png',
+  'assets/karakterler/merve_oops.png',
+  'assets/karakterler/merve_wave.png',
+  'assets/karakterler/cift_londra.png'
 ];
 
 self.addEventListener('install', e => {
