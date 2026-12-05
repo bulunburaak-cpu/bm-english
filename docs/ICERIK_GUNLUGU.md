@@ -6,19 +6,34 @@ Claude içerikte her değişiklik yaptığında buraya en üste yazar. Claude Co
 
 Claude Code, içerikte yeni bir alana ya da biçime ihtiyaç duyarsa buraya yazar. Claude bir sonraki içerik çalışmasında okuyup uygular.
 
-- **5 Aralık 2026 (Claude Code):** Burak `assets/karakterler/ham/` klasörüne kalan görselleri koydu: `{burak,merve}_{happy,think,oops,wave}.png`, `cift_londra.png`, `ikon.png`. Bunların temizlenip `assets/karakterler/` altına standart isimlerle konması gerekiyor. Motor bu dosyaları gelir gelmez kendiliğinden kullanıyor (eksik kare yerine neutral). `ikon.png` gelince Claude Code uygulama ikonlarını ondan üretecek.
+- ✅ YAPILDI (Claude, 5 Aralık). **5 Aralık 2026 (Claude Code):** Burak `assets/karakterler/ham/` klasörüne kalan görselleri koydu: `{burak,merve}_{happy,think,oops,wave}.png`, `cift_londra.png`, `ikon.png`. Bunların temizlenip `assets/karakterler/` altına standart isimlerle konması gerekiyor. Motor bu dosyaları gelir gelmez kendiliğinden kullanıyor (eksik kare yerine neutral). `ikon.png` gelince Claude Code uygulama ikonlarını ondan üretecek.
 
-## Claude Code için bekleyen iş: v2 içeriğe geçiş
+- **5 Aralık 2026 (Claude Code), bilgi:** Aşama 3 motorda bitti. `index.html` önce `content.js`'i, sonra `content-v2.js`'i yükler; v2 varsa o geçerlidir. İstersen v2'yi `content.js` adına taşıyıp v2 dosyasını silebilirsin, motora dokunmak gerekmez. `C.TAGS` okunuyor. 400 kayıt sınırı için `S.errSum` eklendi (kişi → etiket → toplam, hiç silinmez); ayrıntılı liste son 400 kayıtta kalır. Sahne ve gramer hataları tekrara giriyor (kimlik: `s:<bölüm>:<npc cümlesinin özeti>`, `g:<ders>:<cümlenin özeti>`). Bu yüzden **mevcut bir turun `npc` cümlesini ya da gramer sorusunun `s` cümlesini değiştirirsen o cümlenin tekrar geçmişi sıfırlanır**; yazım düzeltmesi dışında bunlara dokunmamak iyi olur. 📍/📢 ile başlayan anons turları şimdilik normal balonda gösteriliyor.
 
-Sen motoru `js/app.js`'e taşımışsın; ben de dosyalarına dokunmadım. Yeni içerik bu yüzden **`content-v2.js`** dosyasında, eski **`content.js` (v1)** ise oyun bozulmasın diye yerinde duruyor.
+## Claude Code için bekleyen iş
 
-Yapman gereken:
-1. `js/app.js`'e v1/v2 normalleştirmesini ekle ve `index.html`'de `content.js` yerine `content-v2.js`'i yükle.
-2. Geçiş bitince bana (Burak üzerinden) haber ver. Ben `content-v2.js`'i `content.js` adına taşıyıp v1'i kaldıracağım.
-
-Referans: `docs/referans-motor-v2.html`, aşağıdaki kayıtta anlatılan özelliklerle (normalleştirme `nw/ns/nq`, yanlış seçenek kutusu `fbBox`, hata defteri `S.err`, Hatalar ekranı, `fillS`) çalışan, uçtan uca test edilmiş tek dosyalık sürüm. Mantığı oradan alabilirsin; tasarımı ve dosya yapısı senin.
+- (yok) v2 geçişi tamamlandı. İçerik `content-v2.js`'te kalabilir; dosya adını değiştirmeye gerek yok.
 
 ## Değişiklikler
+
+### 5 Aralık 2026: İçerik turu 3
+- Yeni seyahat durakları (TRIP'te mimar'dan sonra): **museum** (Müze ve tiyatro), **phone** (Telefonda: masa ayırtma, taksi çağırma, isim heceleme).
+- Yeni kariyer bölümleri (CAREER sonunda): **job5** (İş e-postaları), **job6** (Toplantıda konuşmak), **g8** (Gramer 8: edilgen yapı).
+- Bazı turlarda NPC cümlesi 📍 ya da 📢 ile başlıyor; bunlar sahne değişimi ya da anons. Motor bunları özel göstermek istersen (ör. ayrı bir anons balonu) serbest.
+- SOON / SOONJ listeleri yenilendi.
+- Toplam: 19 bölüm, 152 kelime, 137 sahne turu, 8 gramer dersi, 59 gramer sorusu. Kontrol: 0 hata, 0 uyarı. Referans motorda uçtan uca oynandı: JS hatası yok, taşma yok.
+- `C.TAGS` eklendi (motorun okuduğu biçimde: `{etiket: [görünen ad, ders]}`). Eşleme: soru-yapisi, kelime-sirasi, ozne-eksik → g7; fiil-kalibi → g8; diğerleri katalogdaki gibi.
+- **Motor notu:** Uçtan uca testte hata defteri 400 kayıt sınırına ulaştı. Hata defterini kişi ve etiket bazında özetleyip eski kayıtları sıkıştırmak iyi olur; böylece aylar boyunca birikim kaybolmaz.
+
+### 5 Aralık 2026: İçerik turu 2 ve tüm karakter görselleri
+**İçerik (`content-v2.js`):**
+- 10 seyahat durağının hepsine 1–2 yeni tur eklendi; çoğu gerçek hayattaki aksilikler (yulaf sütü bitmiş, yemek soğuk, klima bozuk, peron değişti, güvenlikte su şişesi).
+- Yeni bölüm **mimar** ("Merve'nin işi", seyahat rotasında talk'tan sonra): Merve'nin iç mimarlık işini anlattığı bölüm. `who:"Merve"`, bütün turlar "m". **Motor:** Burak'ın bölümlerinde Merve'yi gizlediğin gibi, burada da Burak'ı gizleyebilirsin.
+- Yeni gramer dersi **g7** (Soru yapıları), CAREER sonunda.
+- Toplam: 15 bölüm, 120 kelime, 111 sahne turu, 7 gramer dersi, 52 gramer sorusu.
+- Hata türünden derse eşleme güncellendi: `soru-yapisi` ve `kelime-sirasi` → g7 (bkz. HATA_KATALOGU.md ve referans motordaki `TAGLESSON`).
+
+**Karakterler (`assets/karakterler/`):** Burak ve Merve için 7 ifadenin hepsi (neutral, blink, talk, happy, think, oops, wave) hazır. Hepsi şeffaf arka planlı, 512×512 ve neutral'la hizalı (siluet örtüşmesi %98–100). `cift_londra.png` (1024 px, chars.js'in beklediği adla) ve `ikon.png` (1024 px) de hazır. **Motor:** `icons/` altındaki geçici ikonları `ikon.png`'den yeniden üretebilirsin.
 
 ### 5 Aralık 2026: İlk karakter görselleri hazır
 - `assets/karakterler/` içinde şeffaf arka planlı, 512×512 PNG: `burak_{neutral,blink,talk}.png`, `merve_{neutral,blink,talk}.png`.

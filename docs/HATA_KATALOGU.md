@@ -8,8 +8,8 @@
 | `durum-fiili` | Durum fiiline -ing eklemek | I'm liking it → I like it | g2 |
 | `article` | a / an / the eksik ya da yanlış | I am interior architect → I'm an interior architect | g5 |
 | `edat` | in / on / at, to, for hatası | open for hybrid → open to hybrid | g3 |
-| `soru-yapisi` | Soru cümlesinde sıra ya da do/does hatası | How much it is? → How much is it? | g7 (planlı) |
-| `kelime-sirasi` | Türkçe sırayla kurulmuş cümle (soru dışı) | Small is it → It's small | — |
+| `soru-yapisi` | Soru cümlesinde sıra ya da do/does hatası | How much it is? → How much is it? | g7 |
+| `kelime-sirasi` | Türkçe sırayla kurulmuş cümle (soru dışı) | Small is it → It's small | g7 |
 | `ozne-eksik` | Öznesiz cümle | Is delicious → It's delicious | g5 |
 | `fiil-kalibi` | to / -ing / yalın hâl karışıklığı | look forward to hear → look forward to hearing | g4 |
 | `sayilamaz` | Sayılamaz isme çoğul eki | luggages → luggage | g5 |

@@ -148,7 +148,7 @@ const INT=[0,1,2,4,7,14,30];
 const N={b:'Burak',m:'Merve',biz:'İkimiz'};
 const TREE=[[0,"🌱","Filiz"],[15,"🌿","Fidan"],[40,"🪴","Genç ağaç"],[80,"🌳","Ağaç"],[150,"🌸","Çiçek açtı"],[300,"💐","Bahçe oldu"],[500,"🏡","Aşk bahçesi"]];
 const TAGL={kelime:"Kelime bilgisi",zaman:"Zaman","durum-fiili":"Durum fiilleri",article:"a / an / the",edat:"Edatlar (in/on/at, to…)","soru-yapisi":"Soru yapısı","kelime-sirasi":"Kelime sırası","ozne-eksik":"Eksik özne","fiil-kalibi":"Fiil kalıbı (to / -ing)",sayilamaz:"Sayılamayan isimler","tekil-cogul":"Tekil / çoğul",ceviri:"Türkçeden çeviri","kelime-secimi":"Kelime seçimi",kibarlik:"Kibarlık",telaffuz:"Telaffuz",icerik:"Duruma uygunluk"};
-const TAGLESSON={zaman:"g1","durum-fiili":"g2",edat:"g3","fiil-kalibi":"g4",article:"g5","ozne-eksik":"g5",sayilamaz:"g5","tekil-cogul":"g5"};
+const TAGLESSON={"soru-yapisi":"g7","kelime-sirasi":"g7",zaman:"g1","durum-fiili":"g2",edat:"g3","fiil-kalibi":"g4",article:"g5","ozne-eksik":"g5",sayilamaz:"g5","tekil-cogul":"g5"};
 
 /* v1 (diziler) ve v2 (nesneler) içeriği aynı iç biçime çevir */
 const nw=w=>Array.isArray(w)?{e:w[0],w:w[1],tr:w[2],ex:w[3],note:w[4]||''}:w;
