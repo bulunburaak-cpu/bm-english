@@ -137,7 +137,10 @@ button:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
 .stage{padding-top:10px;min-height:128px}
 .couple.art{bottom:0;gap:0;align-items:flex-end}
 .couple.art .hh{margin-bottom:34px}
-.hero .cift{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:150px;width:auto;max-width:100%;object-fit:contain}
+.hero.has-cift{height:250px}
+.hero.has-cift svg{display:none}
+.hero .cift{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.hero.has-cift .treebox{top:auto;bottom:10px}
 .greet{display:flex;align-items:flex-end;gap:4px;background:var(--lav);border-radius:20px;padding:8px 12px 0;margin-bottom:12px}
 .greet p{margin:0 0 12px 6px;font-weight:700}
 .greet p b{display:block;font-family:Fredoka,sans-serif;font-size:19px;font-weight:600}
