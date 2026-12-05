@@ -72,7 +72,7 @@ const SND=window.SND||{ok:NOOP,no:NOOP,win:NOOP,setMuted:NOOP,muted:()=>true};
 let sayId=0,spokeOnce=false,hinted=false,sayFails=0,VOICES=[];
 const loadVoices=()=>{try{VOICES=window.speechSynthesis.getVoices()||[]}catch(e){}};
 try{if(window.speechSynthesis){loadVoices();window.speechSynthesis.onvoiceschanged=loadVoices}}catch(e){}
-function toast(html,ms){const old=document.querySelector('.toast');if(old)old.remove();const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.innerHTML=html+'<button aria-label="Kapat">✕</button>';d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),ms||7000)}
+function toast(html,ms){const old=document.querySelector('.toast');if(old)old.remove();const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.innerHTML='<span>'+html+'</span><button aria-label="Kapat">✕</button>';d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),ms||7000)}
 function sayHint(none){if(hinted)return;hinted=true;toast(none?'🔈 Bu tarayıcı sesli okumayı desteklemiyor. Kelimeyi kartta okuyup sesli söyleyin.':'🔈 Ses gelmiyor mu? iPhone\'un yanındaki <b>sessiz düğmesini kapatın</b> ve sesi açın.',9000)}
 function say(t,rate,who,done){let fired=false;const end=()=>{if(!fired&&done){fired=true;done()}};try{const s=window.speechSynthesis;if(!s||typeof SpeechSynthesisUtterance==='undefined'){sayHint(true);end();return}
 const id=++sayId;CH.stopAll();
@@ -151,7 +151,17 @@ function stopBtn(id,open,prev){const g=GR[id],l=g||LV[id];if(!l)return '';const 
 const p=prev&&(GR[prev]||LV[prev]);
 const sub=open?(g?g.sub:`${l.en} · ${l.who}`):`Önce “${p?p.t:'önceki durak'}” bitmeli`;
 return `<button class="stop ${open?'':'lock'} ${done?'done':''}" ${open?`data-a="${g?'gram':'open'}" data-v="${id}"`:'disabled'}><span class="dot">${l.e}</span><span class="st"><b>${l.t}</b><small>${sub}</small></span><span class="badge">${done?'✓ Tamam':open?'Başla':'🔒'}</span></button>`}
-const route=list=>list.map((id,i)=>stopBtn(id,isOpen(list,i),list[i-1])).join('');
+// Uzun rotalar: bitmiş duraklar katlanır, kilitlilerden sadece sıradaki 3'ü görünür
+const UNF={};
+function route(list,key,noun){key=key||'r';noun=noun||'durak';
+ const rows=list.map((id,i)=>({id,i,done:!!S.done[id],open:isOpen(list,i)})).filter(r=>GR[r.id]||LV[r.id]);
+ const nd=rows.filter(r=>r.done).length,fold=nd>=3;
+ let h=fold?`<button class="fold" data-a="unf" data-v="${key}">✓ ${nd} ${noun} tamamlandı <span>${UNF[key]?'gizle ▾':'göster ▸'}</span></button>`:'';
+ const vis=fold&&!UNF[key]?rows.filter(r=>!r.done):rows;let lk=0,hid=0;
+ vis.forEach(r=>{const locked=!r.done&&!r.open;if(locked&&lk>=3&&!UNF[key+'L']){hid++;return}if(locked)lk++;h+=stopBtn(r.id,r.open,list[r.i-1])});
+ if(hid)h+=`<button class="fold" data-a="unf" data-v="${key}L">🔒 ${hid} ${noun} daha <span>göster ▸</span></button>`;
+ else if(UNF[key+'L']&&lk>3)h+=`<button class="fold" data-a="unf" data-v="${key}L">Kilitlileri gizle <span>▴</span></button>`;
+ return h}
 const soon=s=>`<div class="stop lock"><span class="dot">${s[0]}</span><span class="st"><b>${s[1]}</b><small>${s[2]} · yakında</small></span><span class="badge">🔒</span></div>`;
 
 function sugCard(){const s=S.sug[0];if(!s||!GR[s.lesson])return '';const g=GR[s.lesson];
@@ -166,22 +176,24 @@ const couple=cift?`<img class="cift" src="${cift}" alt="Burak ve Merve Londra'da
 app.innerHTML=`<header class="top"><h1>Burak &amp; Merve<small>Birlikte Londra yolculuğu</small></h1><div class="tools">${muteBtn()}<div class="hearts">💗 ${fmtH(S.hearts)}</div></div></header>
 <section class="hero${cift?' has-cift':''}">${sky()}${couple}<div class="treebox"><span class="tr-e">${t.e}</span><div style="flex:1"><b>Aşk ağacınız: ${t.n}</b><div class="bar"><i style="width:${t.pct}%"></i></div></div><small>${t.nx?`${fmtH(t.nx[0]-S.hearts)} 💗 kaldı`:'Tam çiçek'}</small></div></section>
 <div class="playing"><span>Oynayan:</span><button class="whochip" data-a="who">${S.who==='biz'?'👫':'👤'} ${N[S.who]} <small>değiştir</small></button></div>
+<div class="phs"><span>💗 Merve ${fmtH(S.ph.m||0)}</span><span>💜 Burak ${fmtH(S.ph.b||0)}</span></div>
 ${cift||art?'':'<p class="hint">Fotoğrafınızı eklemek için yuvarlaklara dokunun.</p>'}
 <div class="row2"><button class="btn" data-a="rev">🔁 Tekrar · ${d}</button><button class="btn soft" data-a="errs">📒 Hata defteri · ${ne}</button></div>
 ${sugCard()}
-<h2 class="sec">Seyahat rotası</h2><p class="hint" style="margin-top:-4px">Duraklar sırayla açılır: bir durağı bitirince (Birlikte görevi dahil) sıradaki açılır.</p>${route(C.TRIP)}${(C.SOON||[]).map(soon).join('')}
-${C.MGR&&C.MGR.length?`<h2 class="sec">Merve'nin gramer yolu</h2><p class="hint" style="margin-top:-4px">Kısa ve hemen işe yarayan kurallar (A1–A2).</p>${route(C.MGR)}${(C.SOONM||[]).map(soon).join('')}`:''}
-<h2 class="sec">Burak'ın kariyer yolu</h2>${route(C.CAREER)}${(C.SOONJ||[]).map(soon).join('')}
+<h2 class="sec">Seyahat rotası</h2><p class="hint" style="margin-top:-4px">Duraklar sırayla açılır: bir durağı bitirince (Birlikte görevi dahil) sıradaki açılır.</p>${route(C.TRIP,'t','durak')}${(C.SOON||[]).map(soon).join('')}
+${C.MGR&&C.MGR.length?`<h2 class="sec">Merve'nin yolu</h2><p class="hint" style="margin-top:-4px">Kısa dersler ve günlük hayat sahneleri (A1–A2).</p>${route(C.MGR,'m','adım')}${(C.SOONM||[]).map(soon).join('')}`:''}
+<h2 class="sec">Burak'ın kariyer yolu</h2>${route(C.CAREER,'c','adım')}${(C.SOONJ||[]).map(soon).join('')}
 <div class="date"><h3>Bu akşamın görevi 💞</h3><p>${C.DATES[day()%C.DATES.length]}</p></div>`}
 
 function whoPick(){
 app.innerHTML=`<div class="whohead"><h1>Kim oynuyor?</h1><p>Hataları ve ilerlemeyi kişiye göre tutuyoruz. Aynı telefonda birlikte oynuyorsanız <b>İkimiz</b>'i seçin: sahnede sırası gelenin hatası ona yazılır.</p></div>
-<div class="whos">${[['b','Burak'],['m','Merve'],['biz','İkimiz']].map(([w,n])=>`<button class="whob ${S.who===w?'on':''}" data-a="setwho" data-v="${w}">${w==='biz'?`<span class="duo2">${chr('m','sm')}${chr('b','sm')}</span>`:chr(w,'sm')}<b>${n}</b>${S.who===w?'<small>son seçim</small>':''}</button>`).join('')}</div>`}
+<div class="whos">${[['b','Burak'],['m','Merve'],['biz','İkimiz']].map(([w,n])=>`<button class="whob ${S.who===w?'on':''}" data-a="setwho" data-v="${w}">${w==='biz'?`<span class="duo2">${chr('m','sm')}${chr('b','sm')}</span>`:chr(w,'sm')}<b>${n}</b>${S.who===w?'<small>son seçim</small>':''}</button>`).join('')}</div>
+<button class="hotog" data-a="hotog" aria-pressed="${S.ho!==false}">📱 Telefon el değiştirme kartı: <b>${S.ho!==false?'Açık':'Kapalı'}</b></button><p class="hint">İkimiz modunda sıra kişi değiştirince “Sıra Merve'de 💗” kartı çıkar; telefonu ona verirsiniz.</p>`}
 
 /* Gramer cümlesini seçenekle doldur: "have … been" iki boşluğa, "— (article yok)" boşa */
 function fillS(s,t){if(!/___/.test(s))return s;const parts=t.startsWith('—')?['']:t.split(' … ');let i=0;let r=s.replace(/___/g,()=>parts[Math.min(i++,parts.length-1)]);r=r.replace(/ {2,}/g,' ').replace(/ ([.,!?])/g,'$1').replace(/^ /,'');return r.charAt(0).toUpperCase()+r.slice(1)}
 
-const STEPS=['Kelimeler','Hatırla','Sahne','Birlikte'];
+const STEPS=['Kelimeler','Hatırla','Sahne','Kur','Birlikte'];
 // Bitmiş bölümde adım etiketlerine dokunup istenen adıma gidilebilir
 function lhead(title,k){const jump=V.n==='lv'&&S.done[V.id];
 return `<div class="lhead"><button class="back" data-a="home">‹ Rota</button><h2>${title}</h2>${muteBtn()}</div>${k>=0?`<div class="steps${jump?' jump':''}">${STEPS.map((s,i)=>jump?`<button class="${i===k?'on':''}" data-a="step" data-v="${i}">${s}</button>`:`<span class="${i===k?'on':''}">${s}</span>`).join('')}</div>${jump?'<p class="hint" style="margin:-4px 4px 12px">Bu bölümü bitirdiniz: istediğiniz adıma dokunun.</p>':''}`:''}`}
@@ -213,8 +225,71 @@ if(o){if(o.ok===true)fb=reactRow(`<b>Doğru! 💗</b>${o.why||''}`);
  fb+=`<button class="btn wide" data-a="${act==='ga'?'gn':'qn'}">Devam</button>`}
 return btns+fb}
 
+/* ---------- Ortak mod (İkimiz) yardımcıları ---------- */
+// Kalpler: ağaç ortak (S.hearts), ayrıca kişi başı (S.ph)
+function addH(who,n){S.hearts+=n;if(who==='m'||who==='b')S.ph[who]=(S.ph[who]||0)+n}
+// Telefon el değiştirme kartı: İkimiz modunda sıra kişi değiştirince
+const HON=()=>S.who==='biz'&&S.ho!==false;
+const TOW={m:"Merve'ye",b:"Burak'a"};
+function hoCard(w){return `<div class="ho"><div class="hoch">${chr(w,'hero')}</div><h2>Sıra ${N[w]}${suf(w)} ${w==='m'?'💗':'💜'}</h2><p>Telefonu ${TOW[w]} verin. Hazır olunca dokunun.</p><button class="btn wide" data-a="hok">Hazırım ›</button><button class="skip" data-a="hooff">Bu geçiş kartını kapat</button></div>`}
+// Yeni sıraya geç: kişi değiştiyse önce geçiş kartı, sonra (varsa) cümleyi oku
+function turnTo(w,sayArgs){
+ if(HON()&&(w==='m'||w==='b')&&V.lastWho&&V.lastWho!==w){V.ho=w;V.hoSay=sayArgs||null;render();top();setTimeout(()=>CH.react(w,'wave',2600),60);return}
+ if(w)V.lastWho=w;render();top();if(sayArgs)say(...sayArgs)}
+// Eşinden ipucu: cevabı vermez, eşin okuyacağı bir yardım
+function hintBox(sc,me){const p=me==='m'?'b':'m',best=bestOf(sc.opts);let msg;
+ if(me==='m')msg=best.tr?`<b>“${best.tr}”</b><br><span>${N[me]} bunu İngilizce söylesin, sonra seçsin.</span>`:(best.why||'Kısa ve kibar bir cevap arayın 🙂');
+ else{const c={};sc.opts.filter(o=>!o.ok&&o.tag).forEach(o=>c[o.tag]=(c[o.tag]||0)+1);const tg=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];
+  msg=tg?`Dikkat: <b>${tagName(tg)}</b><br><span>${N[me]} bu tuzağa düşmesin.</span>`:'Seçenekleri sesli okuyun; kulağa en doğal geleni seçin.'}
+ return `<div class="hintbox">${chr(p,'sm')}<div><small>💡 ${N[p]} okusun, cevabı söylemesin</small><p>${msg}</p></div></div>`}
+function sceneEnd(l,pl){
+ const rows=['m','b','biz'].filter(w=>V.sum[w]&&V.sum[w].n).map(w=>{const s=V.sum[w],pc=Math.round(s.ok/s.n*100);
+  return `<div class="srow">${w==='biz'?'':chr(w,'sm')}<div class="sn"><b>${N[w]}</b><span>${s.ok} / ${s.n} ilk denemede</span></div><em>%${pc}</em></div>`}).join('');
+ return `<div class="duo"><div class="pair">${pl.map(w=>chr(w,'md')).join('')}</div><h3 style="font-size:22px">Sahne tamam! 🎬</h3>${rows?`<div class="srows">${rows}</div>`:''}${V.bonus?'<p class="bonus">🏆 Takım bonusu +3 💗<br><small>İkiniz de kendi turlarınızın hepsini ilk denemede bildiniz!</small></p>':''}</div><button class="btn wide" data-a="step" data-v="3">Devam: Cümleyi kur ›</button>`}
+
+/* ---------- Cümleyi kur (Aşama 5): sahnedeki en iyi cevabı kelime kartlarıyla kur ----------
+   Merve'ye kısa cümleler ve en fazla 1 tuzak kelime; Burak'a uzun cümleler ve yanlış seçeneklerden 2 tuzak kelime. */
+const kn=t=>String(t).toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9'£]/g,'');
+function kurItems(l){const pl=PL(l);
+ const pick=w=>shuf(l.scene.filter(sc=>sc.who===w&&!/^[📍📢]/u.test(sc.npc)).map(sc=>({sc,best:bestOf(sc.opts)})).filter(x=>{const n=x.best.t.split(/\s+/).length;return n>=3&&n<=(w==='m'?9:16)}));
+ const lists=pl.map(w=>pick(w).slice(0,pl.length>1?2:4)),out=[];
+ for(let i=0;i<4;i++)lists.forEach(L=>{if(L[i])out.push(L[i])});
+ return out.slice(0,4).map(x=>{const w=x.sc.who,words=x.best.t.split(/\s+/).filter(Boolean),set=new Set(words.map(kn)),ex=[];
+  x.sc.opts.filter(o=>!o.ok).forEach(o=>o.t.split(/\s+/).forEach(t=>{const k=kn(t);if(k&&!set.has(k)&&!ex.some(e=>kn(e)===k))ex.push(t.replace(/[.,!?;:]+$/,''))}));
+  const extra=shuf(ex).slice(0,w==='m'?1:2);
+  return {who:w,npc:x.sc.npc,npcTr:x.sc.npcTr,by:x.sc.by,t:x.best.t,tr:x.best.tr||'',alt:x.sc.alt||[],tiles:shuf([...words.map(t=>({t,x:false})),...extra.map(t=>({t,x:true}))])}})}
+// Kart yazısı: sondaki noktalama ve baştaki büyük harf ipucu vermesin
+const tileTxt=t=>{let s=t.replace(/[.,!?;:]+$/,'');if(!/^I($|')/.test(s))s=s.charAt(0).toLowerCase()+s.slice(1);return s};
+function kurReset(){V.ka=[];V.kres=null;V.ktried=false;V.spk=null}
+function kurOk(it){const a=V.ka.map(i=>kn(it.tiles[i].t)).filter(Boolean).join(' ');
+ return [it.t,...it.alt].some(s=>s.split(/\s+/).map(kn).filter(Boolean).join(' ')===a)}
+function kurBlock(l){const it=V.kl[V.ki],me=it.who,used=new Set(V.ka),done=!!V.kres;
+ const tile=(i,inA)=>`<button class="tile${done&&inA?(V.kres==='ok'?' ok':' no'):''}" data-a="${inA?'kout':'kin'}" data-v="${i}" ${done?'disabled':''}>${tileTxt(it.tiles[i].t)}</button>`;
+ const next=`<button class="btn wide" data-a="knext">${V.ki<V.kl.length-1?'Devam':'Birlikte adımına geç ›'}</button>`;
+ return `<p class="q">🧩 ${N[me]}${suf(me)} sıra: cevabı kelimelerle kurun</p>
+<div class="bub ${it.by?it.by+' pq':'n'}"><small>${it.by?N[it.by]+' 💬':l.npc[0]}</small>${it.npc}${it.npcTr?`<div class="t2">${it.npcTr}</div>`:''}</div>
+${it.tr?`<p class="hint" style="margin:6px 4px 10px">Söylemek istediğiniz: <b>${it.tr}</b></p>`:''}
+<div class="kans">${V.ka.length?V.ka.map(i=>tile(i,true)).join(''):'<span class="kph">Kelimelere sırayla dokunun</span>'}</div>
+<div class="kpool">${it.tiles.map((_,i)=>used.has(i)?'':tile(i,false)).join('')}</div>
+${me==='b'&&!done?'<p class="hint">Dikkat: aralarında kullanılmayacak tuzak kelimeler var.</p>':''}
+${V.kres==='ok'?reactRow(`<b>Harika! 💗</b> ${it.t}`)+`<p class="spkq">Şimdi ${N[me]} sesli söylesin:</p>`+spk(it.t,it.alt,[me])+next
+:V.kres==='no'?`<div class="fbx"><b>Sıra biraz karıştı</b><div class="fix"><span>Doğrusu</span>${it.t}</div></div><div class="row"><button class="btn soft" data-a="kretry">Bir daha dene</button><button class="btn" data-a="knext">Devam</button></div>`
+:`<div class="row"><button class="btn soft" data-a="kclr" ${V.ka.length?'':'disabled'}>Temizle</button><button class="btn" data-a="kchk" ${V.ka.length?'':'disabled'}>Kontrol et</button></div>`}
+<p class="count">${V.ki+1} / ${V.kl.length}</p>`}
+
+/* ---------- Rol kartları: Birlikte adımında 6 satırlık mini senaryo ---------- */
+function scriptCard(l){const k=V.sk,x=l.script[k],pv=k>0?l.script[k-1]:null;
+ return `<div class="rk"><h3>💞 Rol kartları</h3><p class="hint" style="margin:2px 0 10px">Kısa bir sahne oynuyorsunuz. Sırası gelen, Türkçesine bakıp İngilizcesini söylesin.</p>
+${pv?`<div class="rkprev"><small>${N[pv.who]} az önce:</small> “${pv.en}”</div>`:''}
+<div class="rkline">${chr(x.who,'md',V.rv?'idle':'think')}<div><small>${N[x.who]} söylüyor</small><b>${x.tr}</b></div></div>
+${V.rv?`<div class="sent sm">${x.en} <button class="chip" data-a="say" data-v="${sb(x.en,0,x.who)}">🔊</button></div>`:`<button class="btn soft wide" data-a="rv">İngilizcesini göster</button>`}
+${spk(x.en,[],[x.who])}
+<div class="dots">${l.script.map((_,i)=>`<i class="${i===k?'on':i<k?'done':''}"></i>`).join('')}</div></div>
+<button class="btn wide" data-a="sk">${k<l.script.length-1?'Söyledim, sıradaki ›':'Senaryo bitti ›'}</button>`}
+
 function level(){
 const l=LV[V.id],pl=PL(l);let h='';
+if(V.ho){app.innerHTML=lhead(`${l.e} ${l.t}`,Math.min(V.s,4))+hoCard(V.ho);return}
 if(V.s===0){const w=W(V.id+V.i);srsSeen(w.id);
 h=`${V.i===0?`<div class="greet">${pl.map(x=>chr(x,'sm')).join('')}<p><b>Let's go!</b> Hadi başlayalım 💞</p></div>`:''}${l.intro&&V.i===0?`<div class="trap">${l.intro}</div>`:''}<p class="q">Görsele bakın, 🔊 ile dinleyin ve kelimeyi birlikte sesli söyleyin.</p>${V.i===0?`<p class="hint" style="text-align:center;margin-top:0">Burada seçim yok, söyleyince <b>Sesli söyledik</b>'e dokunun. Şıklar <b>Hatırla</b> adımında; kelimeleri biliyorsanız alttaki <b>Biliyoruz, teste geç</b> ile hemen başlayın.</p>`:''}<div class="wcard"><div class="emo">${w.e}</div><div class="word">${w.w}</div><div class="trw">${w.tr}${w.lvl?` <span class="lvl">${w.lvl}</span>`:''}</div>${w.oku?`<div class="oku">Okunuşu: ${w.oku}</div>`:''}
 <div class="row"><button class="ico" data-a="say" data-v="${sb(w.w)}" aria-label="Dinle">🔊</button><button class="ico" data-a="say" data-v="${sb(w.w,.6)}" aria-label="Yavaş dinle">🐢</button></div>
@@ -222,27 +297,32 @@ h=`${V.i===0?`<div class="greet">${pl.map(x=>chr(x,'sm')).join('')}<p><b>Let's g
 ${spk(w.w,[],reactors())}
 <div class="row">${V.i>0?`<button class="btn soft" data-a="wp">‹</button>`:''}<button class="btn" data-a="wn">Sesli söyledik ›</button></div><button class="skip" data-a="wskip">Biliyoruz, teste geç ›</button><p class="count">${V.i+1} / ${l.words.length}</p>`}
 else if(V.s===1)h=quizBlock();
-else if(V.s===2){const sc=l.scene[V.t],me=sc.who;
+else if(V.s===2&&V.send)h=sceneEnd(l,pl);
+else if(V.s===2){const sc=l.scene[V.t],me=sc.who,by=sc.by;
 const bub=(c,who,t,tr,tools)=>`<div class="bub ${c}"><small>${who}</small>${t}${tr?`<div class="t2">${tr}</div>`:''}${tools||''}</div>`;
-const lg=V.log.map(x=>x[0]==='n'?bub('n',l.npc[0],x[1]):bub(x[0],N[x[0]],x[1])).join('');
+// Eşin sorduğu turlar (by): NPC yerine eşin balonu; geçmişte de öyle kalır
+const lg=V.log.map(x=>x[0]==='n'?bub('n',l.npc[0],x[1]):x[0].length===2?bub(x[0][0]+' pq',N[x[0][0]]+' 💬',x[1]):bub(x[0],N[x[0]],x[1])).join('');
 const showTr=V.tr||me==='m';
-const cur=bub('n',l.npc[0],sc.npc,showTr?sc.npcTr:'',`<div class="bubtools"><button class="chip" data-a="say" data-v="${sb(sc.npc,0,'n')}">🔊 Dinle</button>${me==='b'?`<button class="chip" data-a="trt">TR</button>`:''}</div>`);
+const cur=bub(by?by+' pq':'n',by?N[by]+' 💬':l.npc[0],sc.npc,showTr?sc.npcTr:'',`<div class="bubtools"><button class="chip" data-a="say" data-v="${sb(sc.npc,0,by||'n')}">🔊 Dinle</button>${me==='b'?`<button class="chip" data-a="trt">TR</button>`:''}</div>`);
 const best=bestOf(sc.opts),pick=V.got!=null?sc.opts[V.got]:null;
 const mine=pick?bub(me,N[me],pick.t,pick.ok===true?(pick.tr||''):''):'';
 const lastWrong=V.wr.length?sc.opts[V.wr[V.wr.length-1]]:null;
 const base=w=>!pick&&me===w?'think':'idle';
 const opts=V.so.map(i=>`<button class="opt ${V.wr.includes(i)?'no':''}" data-a="sa" data-v="${i}" ${V.wr.includes(i)?'disabled':''}>${sc.opts[i].t}</button>`).join('');
+const hint=S.who==='biz'&&V.wr.length?(V.hint?hintBox(sc,me):`<button class="btn soft wide hintbtn" data-a="hint">💡 Eşinden ipucu</button>`):'';
 let after='';
 if(pick){after=pick.ok===true?`<div class="why"><b>${V.wr.length?'Şimdi oldu! 💗':'Harika! 💗'}</b>${pick.why||''}</div>`:kabBox(pick,best);
  after+=`<p class="spkq">Şimdi ${N[me]} sesli söylesin:</p><div class="sent sm">${best.t}</div>`+spk(best.t,sc.alt,[me]);
  after+=`<button class="btn wide" data-a="sn">${V.t<l.scene.length-1?'Devam':'Sahneyi bitir'}</button>`}
 h=`<div class="stage">${fig(npc(l),l.npc[0])}${pl.map(w=>fig(chr(w,'md',base(w)),N[w])).join('')}</div>
 <div class="log">${lg}${cur}${mine}</div>
-${pick?after:`<p class="turn">Sıra ${N[me]}${suf(me)} ${me==='m'?'💗':'💜'}</p>${lastWrong?fbBox(lastWrong,lastWrong.fix||best.t):''}${opts}${V.wr.length?'<p class="hint">Bu cümle tekrar listenize eklendi; birkaç gün içinde yeniden sorulacak.</p>':''}`}
+${pick?after:`<p class="turn">Sıra ${N[me]}${suf(me)} ${me==='m'?'💗':'💜'}</p>${lastWrong?fbBox(lastWrong,lastWrong.fix||best.t):''}${hint}${opts}${V.wr.length?'<p class="hint">Bu cümle tekrar listenize eklendi; birkaç gün içinde yeniden sorulacak.</p>':''}`}
 <p class="count">${V.t+1} / ${l.scene.length}</p>`}
-else if(V.s===3)h=`<div class="duo"><div class="pair">${pl.map(w=>chr(w,'md')).join('')}</div><h3 style="font-size:22px">Birlikte görevi 💞</h3><p>${l.duo}</p></div><button class="btn wide" data-a="fin">Yaptık! +5 💗</button>`;
+else if(V.s===3)h=kurBlock(l);
+else if(V.s===4&&l.script&&V.sk<l.script.length)h=scriptCard(l);
+else if(V.s===4)h=`<div class="duo"><div class="pair">${pl.map(w=>chr(w,'md')).join('')}</div><h3 style="font-size:22px">Birlikte görevi 💞</h3><p>${l.duo}</p></div><button class="btn wide" data-a="fin">Yaptık! +5 💗</button>`;
 else h=`<div class="duo"><div class="pair">${pl.map(w=>chr(w,'md')).join('')}</div><div class="emo sm">${l.e}</div><h3 style="font-size:26px">${l.t} tamam!</h3><p>Ağacınız büyüdü. ${V.mist?`Bu bölümde ${V.mist} hata yaptınız; hepsi doğrularıyla Hata defterinde.`:'Hiç hata yapmadınız! 🌟'} Kelimeler birkaç gün sonra Tekrar'da karşınıza çıkacak.</p></div>${sugCard()}<button class="btn wide" data-a="home">Rotaya dön</button>`;
-app.innerHTML=lhead(`${l.e} ${l.t}`,Math.min(V.s,3))+h}
+app.innerHTML=lhead(`${l.e} ${l.t}`,Math.min(V.s,4))+h}
 
 function tl(){return `<div class="tl"><svg viewBox="0 0 340 170" role="img" aria-label="Zaman çizgisi"><line x1="16" y1="104" x2="318" y2="104" stroke="var(--mute)" stroke-width="3" stroke-linecap="round"/><path d="M312 98 L322 104 L312 110" fill="none" stroke="var(--mute)" stroke-width="3"/><line x1="290" y1="30" x2="290" y2="128" stroke="var(--plum)" stroke-width="2" stroke-dasharray="4 4"/><text x="290" y="146" text-anchor="middle" font-size="13" font-weight="800" fill="var(--plum)">ŞİMDİ</text><text x="16" y="128" font-size="13" font-weight="700" fill="var(--mute)">Geçmiş</text>
 <circle cx="70" cy="104" r="9" fill="#8f6bb8"/><text x="70" y="78" text-anchor="middle" font-size="13" font-weight="800" fill="var(--ink)">Past Simple</text><text x="70" y="94" text-anchor="middle" font-size="11" fill="var(--mute)">bitti, zamanı belli</text>
@@ -260,7 +340,7 @@ app.innerHTML=lhead(`${g.e} ${g.t}`,-1)+(V.k<0?`<p class="q">${g.sub}</p>`:'')+h
 function revItem(){const it=V.items[V.k];
 if(it.k==='w')return quizBlock();
 if(it.k==='s'){const l=LV[it.lid],sc=it.sc;
- return `<p class="q">${l.e} ${l.t} · ${N[sc.who]} ne demeli?</p><div class="bub n"><small>${l.npc[0]}</small>${sc.npc}${sc.npcTr?`<div class="t2">${sc.npcTr}</div>`:''}<div class="bubtools"><button class="chip" data-a="say" data-v="${sb(sc.npc,0)}">🔊 Dinle</button></div></div>${choiceBlock(sc.opts,V.ro,'ra')}<p class="count">${V.k+1} / ${V.items.length}</p>`}
+ return `<p class="q">${l.e} ${l.t} · ${N[sc.who]} ne demeli?</p><div class="bub ${sc.by?sc.by+' pq':'n'}"><small>${sc.by?N[sc.by]+' 💬':l.npc[0]}</small>${sc.npc}${sc.npcTr?`<div class="t2">${sc.npcTr}</div>`:''}<div class="bubtools"><button class="chip" data-a="say" data-v="${sb(sc.npc,0)}">🔊 Dinle</button></div></div>${choiceBlock(sc.opts,V.ro,'ra')}<p class="count">${V.k+1} / ${V.items.length}</p>`}
 const g=GR[it.gid];
 return `<p class="q">${g.e} ${g.t}</p><div class="sent">${it.q.s}</div>${choiceBlock(it.q.opts,V.ro,'ra',t=>fillS(it.q.s,t))}<p class="count">${V.k+1} / ${V.items.length}</p>`}
 function rev(){let h;
@@ -297,7 +377,7 @@ if(V.n==='who')whoPick();else if(V.n==='home')home();else if(V.n==='lv')level();
 CH.mount();save()}
 const cheer=(ws,ok)=>{ws.forEach(w=>CH.react(w,ok?'happy':'oops'));ok?SND.ok():SND.no()};
 const top=()=>window.scrollTo({top:0});
-function newTurn(){V.got=null;V.wr=[];V.tr=false;V.sugNow=null;V.so=shuf(range(LV[V.id].scene[V.t].opts.length))}
+function newTurn(){V.got=null;V.wr=[];V.tr=false;V.sugNow=null;V.hint=false;V.first=false;V.so=shuf(range(LV[V.id].scene[V.t].opts.length))}
 
 const A={
 home(){V={n:'home'};render();top()},
@@ -344,30 +424,53 @@ mute(){S.mute=!S.mute;SND.setMuted(S.mute);render();if(!S.mute)SND.ok()},
 wn(){const l=LV[V.id];if(V.i<l.words.length-1){V.i++;render();top()}else A.step(1)},
 // Kelimeleri atla: hepsi tekrar listesine girsin, Hatırla adımı başlasın
 wskip(){LV[V.id].words.forEach((w,i)=>srsSeen(V.id+i));A.step(1)},
-step(k){k=+k;const l=LV[V.id];V.sugNow=null;
+step(k){k=+k;const l=LV[V.id];V.sugNow=null;V.ho=null;V.lastWho=null;V.spk=null;
  if(k===0){V.s=0;V.i=0;render();top()}
  else if(k===1){V.s=1;V.k=0;const pool=ALL.filter(x=>x.lid===V.id);V.items=shuf(pool);setOpts(pool);render();top()}
- else if(k===2){V.s=2;V.t=0;V.log=[];newTurn();render();top();PL(l).forEach(w=>CH.react(w,'wave'));say(l.scene[0].npc,0,'n')}
- else{V.s=3;render();top()}},
+ else if(k===2){V.s=2;V.t=0;V.log=[];V.sum={};V.send=false;V.bonus=false;newTurn();const s0=l.scene[0];V.lastWho=s0.who;render();top();PL(l).forEach(w=>CH.react(w,'wave'));say(s0.npc,0,s0.by||'n')}
+ else if(k===3){V.s=3;V.kl=kurItems(l);V.ki=0;kurReset();if(!V.kl.length){A.step(4);return}V.lastWho=V.kl[0].who;render();top()}
+ else{V.s=4;V.sk=0;V.rv=false;V.lastWho=l.script&&l.script[0]?l.script[0].who:null;render();top()}},
 wp(){V.i--;render()},
 qa(i){i=+i;const it=V.items[V.k],ok=V.opts[i].id===it.id,who=S.who;V.ans=i;srs(it.id,ok);
- if(ok){S.hearts++;stat(who,true)}else{V.mist=(V.mist||0)+1;logErr(who,'kelime',`${LV[it.lid].t} · kelime`,`${it.e} → ${V.opts[i].w}`,`${it.e} = ${it.w} (${it.tr})`)}
+ if(ok){addH(who,1);stat(who,true)}else{V.mist=(V.mist||0)+1;logErr(who,'kelime',`${LV[it.lid].t} · kelime`,`${it.e} → ${V.opts[i].w}`,`${it.e} = ${it.w} (${it.tr})`)}
  say(it.w);render();cheer(reactors(),ok)},
 qn(){V.k++;V.sugNow=null;
  if(V.n==='rev'){prepRev();render();top();return}
  if(V.k<V.items.length){setOpts(ALL.filter(x=>x.lid===V.id));render();top()}
  else A.step(2)},
 sa(i){i=+i;const l=LV[V.id],sc=l.scene[V.t],o=sc.opts[i],me=sc.who,who=actor(me);
- if(o.ok){V.got=i;const first=!V.wr.length;if(first){S.hearts+=o.ok===true?1:.5;stat(who,true)}render();cheer([me],true);say(o.t,0,me)}
+ if(o.ok){V.got=i;const first=!V.wr.length;V.first=first;if(first){addH(who,o.ok===true?1:.5);stat(who,true)}render();cheer([me],true);say(o.t,0,me)}
  else{V.wr.push(i);V.mist++;logErr(who,o.tag,`${l.t} · tur ${V.t+1}`,o.t,o.fix||bestOf(sc.opts).t);srs(sid(V.id,sc),false);render();cheer([me],false)}},
-sn(){const l=LV[V.id],sc=l.scene[V.t];V.log.push(['n',sc.npc],[sc.who,sc.opts[V.got].t]);if(V.t<l.scene.length-1){V.t++;newTurn();render();say(l.scene[V.t].npc,0,'n')}else{V.s=3;render()}},
+sn(){const l=LV[V.id],sc=l.scene[V.t],who=actor(sc.who);
+ const sm=V.sum[who]||(V.sum[who]={n:0,ok:0});sm.n++;if(V.first)sm.ok++;
+ V.log.push([sc.by?sc.by+'q':'n',sc.npc],[sc.who,sc.opts[V.got].t]);V.spk=null;
+ if(V.t<l.scene.length-1){V.t++;newTurn();const nx=l.scene[V.t];turnTo(nx.who,[nx.npc,0,nx.by||'n'])}
+ else{V.send=true;const ws=Object.keys(V.sum);
+  // Takım bonusu: İkimiz modunda ikiniz de kendi turlarınızın hepsini ilk denemede bildiyseniz
+  if(S.who==='biz'&&ws.includes('m')&&ws.includes('b')&&ws.every(w=>V.sum[w].ok===V.sum[w].n)&&!V.bonus){V.bonus=true;S.hearts+=3}
+  render();top();setTimeout(()=>{PL(l).forEach(w=>CH.react(w,'happy',1800));SND.win()},200)}},
+hint(){V.hint=true;render()},
+hok(){const w=V.ho;V.ho=null;if(w)V.lastWho=w;const sa=V.hoSay;V.hoSay=null;render();top();if(sa)say(...sa)},
+hooff(){S.ho=false;A.hok()},
+hotog(){S.ho=S.ho===false;render()},
+unf(k){UNF[k]=!UNF[k];render()},
+kin(i){if(V.kres)return;V.ka.push(+i);render()},
+kout(i){if(V.kres)return;V.ka=V.ka.filter(x=>x!==+i);render()},
+kclr(){V.ka=[];render()},
+kchk(){const l=LV[V.id],it=V.kl[V.ki],who=actor(it.who),ok=kurOk(it);V.kres=ok?'ok':'no';
+ if(ok){if(!V.ktried){addH(who,1);stat(who,true)}render();cheer([it.who],true);say(it.t,0,it.who)}
+ else{if(!V.ktried){V.mist++;logErr(who,'kelime-sirasi',`${l.t} · cümle kur`,V.ka.map(i=>it.tiles[i].t).join(' '),it.t)}V.ktried=true;render();cheer([it.who],false)}},
+kretry(){V.ka=[];V.kres=null;V.spk=null;render()},
+knext(){V.ki++;const t=V.ktried;kurReset();V.ktried=false;if(V.ki<V.kl.length)turnTo(V.kl[V.ki].who);else A.step(4)},
+rv(){V.rv=true;const x=LV[V.id].script[V.sk];render();say(x.en,0,x.who)},
+sk(){const l=LV[V.id];V.sk++;V.rv=false;V.spk=null;if(V.sk<l.script.length)turnTo(l.script[V.sk].who);else{render();top()}},
 trt(){V.tr=!V.tr;render()},
-fin(){S.done[V.id]=true;S.hearts+=5;V.s=4;render();top();const l=LV[V.id];setTimeout(()=>{PL(l).forEach(w=>CH.react(w,'happy'));SND.win()},250)},
+fin(){S.done[V.id]=true;S.hearts+=5;V.s=5;render();top();const l=LV[V.id];setTimeout(()=>{PL(l).forEach(w=>CH.react(w,'happy'));SND.win()},250)},
 gram(id){S.sug=S.sug.filter(x=>x.lesson!==id);V={n:'gram',id,k:-1,ok:0};render();top()},
 gs(){V.k=0;V.go=shuf(range(GR[V.id].q[0].opts.length));V.ans=null;V.sugNow=null;render();top()},
 ga(i){i=+i;if(V.ans!=null)return;const g=GR[V.id],q=g.q[V.k],o=q.opts[i],who=gramWho();V.ans=i;
- if(o.ok===true){S.hearts++;V.ok++;stat(who,true)}
- else if(o.ok==='kabul'){S.hearts+=.5;V.ok+=.5;stat(who,true)}
+ if(o.ok===true){addH(who,1);V.ok++;stat(who,true)}
+ else if(o.ok==='kabul'){addH(who,.5);V.ok+=.5;stat(who,true)}
  else{logErr(who,o.tag,`${g.t} · soru ${V.k+1}`,fillS(q.s,o.t),fillS(q.s,bestOf(q.opts).t));srs(gid(V.id,q),false)}
  render();cheer([who==='m'?'m':'b'],!!o.ok)},
 gn(){const g=GR[V.id];V.k++;V.ans=null;V.sugNow=null;const end=V.k>=g.q.length;
@@ -377,7 +480,7 @@ rev(){V={n:'rev',k:0,items:shuf(due()).slice(0,15)};prepRev();render();top()},
 ra(i){i=+i;if(V.ans!=null)return;const it=V.items[V.k],sc=it.k==='s'?it.sc:null,opts=sc?sc.opts:it.q.opts,o=opts[i];V.ans=i;
  const who=sc?actor(sc.who):gramWho(it.gid);
  srs(it.id,o.ok===true);
- if(o.ok){S.hearts+=o.ok===true?1:.5;stat(who,true)}
+ if(o.ok){addH(who,o.ok===true?1:.5);stat(who,true)}
  else{const best=bestOf(opts);if(sc)logErr(who,o.tag,`Tekrar · ${LV[it.lid].t}`,o.t,o.fix||best.t);else logErr(who,o.tag,`Tekrar · ${GR[it.gid].t}`,fillS(it.q.s,o.t),fillS(it.q.s,best.t))}
  render();cheer(reactors(),!!o.ok)},
 errs(){V={n:'errs',who:S.who==='biz'?'all':S.who};render();top()},
@@ -397,7 +500,8 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.d
 function start(d){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 try{P=JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){P={}}
 const base=(d&&d.hearts!=null)?d:(s||{});
-S=Object.assign({hearts:0,done:{},srs:{},mute:false,err:[],stat:{},sug:[],who:'biz'},base);
+S=Object.assign({hearts:0,done:{},srs:{},mute:false,err:[],stat:{},sug:[],who:'biz',ph:{b:0,m:0},ho:true},base);
+if(!S.ph||typeof S.ph!=='object')S.ph={b:0,m:0};
 if(S.done.gram){S.done.g1=true;delete S.done.gram}
 if(!Array.isArray(S.err))S.err=[];
 S.err=S.err.filter(e=>e&&typeof e==='object').map(e=>Object.assign({who:'biz',tag:'diger',where:'',said:'',fix:'',d:day()},e));
