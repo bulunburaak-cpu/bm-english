@@ -206,10 +206,12 @@ const kabBox=(o,best)=>`<div class="kab"><b>Doğru, ama daha doğalı var 🙂 (
 const reactors=()=>{if(V.n==='gram')return [gramWho()==='m'?'m':'b'];if(S.who!=='biz')return [S.who];return V.n==='lv'?PL(LV[V.id]):['m','b']};
 const reactRow=inner=>`<div class="why react-row"><div class="react">${reactors().map(w=>chr(w,'sm')).join('')}</div><div>${inner}</div></div>`;
 
+// Hatırla: İkimiz modunda kelimeler sırayla Merve ve Burak'a sorulur; kalp ve hata o kişiye yazılır
+const quizWho=()=>{if(V.n!=='lv')return S.who;if(S.who!=='biz')return S.who;const pl=PL(LV[V.id]);return pl.length===1?pl[0]:(V.k%2?'b':'m')};
 function quizBlock(){
-const it=V.items[V.k],ans=V.ans;
+const it=V.items[V.k],ans=V.ans,qw=quizWho();
 const opts=V.opts.map((o,i)=>{let c='';if(ans!=null){if(o.id===it.id)c='ok';else if(i===ans)c='no'}return `<button class="opt ${c}" data-a="qa" data-v="${i}" ${ans!=null?'disabled':''}>${o.w}</button>`}).join('');
-return `<p class="q">Bu ne? Önce sesli söyleyin, sonra seçin.</p><div class="wcard"><div class="emo">${it.e}</div><div class="trw">${ans!=null?it.tr:'&nbsp;'}</div></div>${opts}
+return `${V.n==='lv'&&S.who==='biz'?`<p class="turn" style="text-align:center">Sıra ${N[qw]}${suf(qw)} ${qw==='m'?'💗':'💜'}</p>`:''}<p class="q">Bu ne? Önce sesli söyleyin, sonra seçin.</p><div class="wcard"><div class="emo">${it.e}</div><div class="trw">${ans!=null?it.tr:'&nbsp;'}</div></div>${opts}
 ${ans!=null?reactRow(`<b>${V.opts[ans].id===it.id?'Bildiniz! 💗':'Doğrusu: '+it.w}</b>${it.ex} <button class="chip" data-a="say" data-v="${sb(it.ex)}">🔊</button>${it.exTr?`<span class="extr">${it.exTr}</span>`:''}`)+`<button class="btn wide" data-a="qn">Devam</button>`:''}
 <p class="count">${V.k+1} / ${V.items.length}</p>`}
 function setOpts(pool){const it=V.items[V.k];V.opts=shuf([it,...shuf(pool.filter(x=>x.id!==it.id&&x.w!==it.w)).slice(0,3)]);V.ans=null}
@@ -235,7 +237,7 @@ function hoCard(w){return `<div class="ho"><div class="hoch">${chr(w,'hero')}</d
 // Yeni sıraya geç: kişi değiştiyse önce geçiş kartı, sonra (varsa) cümleyi oku
 function turnTo(w,sayArgs){
  if(HON()&&(w==='m'||w==='b')&&V.lastWho&&V.lastWho!==w){V.ho=w;V.hoSay=sayArgs||null;render();top();setTimeout(()=>CH.react(w,'wave',2600),60);return}
- if(w)V.lastWho=w;render();top();if(sayArgs)say(...sayArgs)}
+ if(w)V.lastWho=w;render();if(V.n==='lv'&&V.s===2)focusEl('.bub.cur',true);else top();if(sayArgs)say(...sayArgs)}
 // Eşinden ipucu: cevabı vermez, eşin okuyacağı bir yardım
 function hintBox(sc,me){const p=me==='m'?'b':'m',best=bestOf(sc.opts);let msg;
  if(me==='m')msg=best.tr?`<b>“${best.tr}”</b><br><span>${N[me]} bunu İngilizce söylesin, sonra seçsin.</span>`:(best.why||'Kısa ve kibar bir cevap arayın 🙂');
@@ -252,8 +254,7 @@ function sceneEnd(l,pl){
 const kn=t=>String(t).toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9'£]/g,'');
 function kurItems(l){const pl=PL(l);
  const pick=w=>shuf(l.scene.filter(sc=>sc.who===w&&!/^[📍📢]/u.test(sc.npc)).map(sc=>({sc,best:bestOf(sc.opts)})).filter(x=>{const n=x.best.t.split(/\s+/).length;return n>=3&&n<=(w==='m'?9:16)}));
- const lists=pl.map(w=>pick(w).slice(0,pl.length>1?2:4)),out=[];
- for(let i=0;i<4;i++)lists.forEach(L=>{if(L[i])out.push(L[i])});
+ const lists=pl.map(w=>pick(w).slice(0,pl.length>1?2:4)),out=[].concat(...lists);
  return out.slice(0,4).map(x=>{const w=x.sc.who,words=x.best.t.split(/\s+/).filter(Boolean),set=new Set(words.map(kn)),ex=[];
   x.sc.opts.filter(o=>!o.ok).forEach(o=>o.t.split(/\s+/).forEach(t=>{const k=kn(t);if(k&&!set.has(k)&&!ex.some(e=>kn(e)===k))ex.push(t.replace(/[.,!?;:]+$/,''))}));
   const extra=shuf(ex).slice(0,w==='m'?1:2);
@@ -301,22 +302,26 @@ else if(V.s===2&&V.send)h=sceneEnd(l,pl);
 else if(V.s===2){const sc=l.scene[V.t],me=sc.who,by=sc.by;
 const bub=(c,who,t,tr,tools)=>`<div class="bub ${c}"><small>${who}</small>${t}${tr?`<div class="t2">${tr}</div>`:''}${tools||''}</div>`;
 // Eşin sorduğu turlar (by): NPC yerine eşin balonu; geçmişte de öyle kalır
-const lg=V.log.map(x=>x[0]==='n'?bub('n',l.npc[0],x[1]):x[0].length===2?bub(x[0][0]+' pq',N[x[0][0]]+' 💬',x[1]):bub(x[0],N[x[0]],x[1])).join('');
+const lb=x=>x[0]==='n'?bub('n',l.npc[0],x[1]):x[0].length===2?bub(x[0][0]+' pq',N[x[0][0]]+' 💬',x[1]):bub(x[0],N[x[0]],x[1]);
+// Uzun konuşmada sadece son karşılıklı konuşma görünür; öncesi bir dokunuşla açılır
+const keep=2,old=V.log.length>keep&&!V.logAll?V.log.length-keep:0;
+const lg=(old?`<button class="fold" data-a="logall">💬 Önceki konuşma (${old/2} tur) <span>göster ▸</span></button>`:'')+V.log.slice(old).map(lb).join('');
 const showTr=V.tr||me==='m';
-const cur=bub(by?by+' pq':'n',by?N[by]+' 💬':l.npc[0],sc.npc,showTr?sc.npcTr:'',`<div class="bubtools"><button class="chip" data-a="say" data-v="${sb(sc.npc,0,by||'n')}">🔊 Dinle</button>${me==='b'?`<button class="chip" data-a="trt">TR</button>`:''}</div>`);
+const cur=bub((by?by+' pq':'n')+' cur',by?N[by]+' 💬':l.npc[0],sc.npc,showTr?sc.npcTr:'',`<div class="bubtools"><button class="chip" data-a="say" data-v="${sb(sc.npc,0,by||'n')}">🔊 Dinle</button>${me==='b'?`<button class="chip" data-a="trt">TR</button>`:''}</div>`);
 const best=bestOf(sc.opts),pick=V.got!=null?sc.opts[V.got]:null;
-const mine=pick?bub(me,N[me],pick.t,pick.ok===true?(pick.tr||''):''):'';
+const mine=pick?bub(me+' mine',N[me],pick.t,pick.ok===true?(pick.tr||''):''):'';
 const lastWrong=V.wr.length?sc.opts[V.wr[V.wr.length-1]]:null;
 const base=w=>!pick&&me===w?'think':'idle';
 const opts=V.so.map(i=>`<button class="opt ${V.wr.includes(i)?'no':''}" data-a="sa" data-v="${i}" ${V.wr.includes(i)?'disabled':''}>${sc.opts[i].t}</button>`).join('');
 const hint=S.who==='biz'&&V.wr.length?(V.hint?hintBox(sc,me):`<button class="btn soft wide hintbtn" data-a="hint">💡 Eşinden ipucu</button>`):'';
 let after='';
 if(pick){after=pick.ok===true?`<div class="why"><b>${V.wr.length?'Şimdi oldu! 💗':'Harika! 💗'}</b>${pick.why||''}</div>`:kabBox(pick,best);
- after+=`<p class="spkq">Şimdi ${N[me]} sesli söylesin:</p><div class="sent sm">${best.t}</div>`+spk(best.t,sc.alt,[me]);
+ if(lastWrong&&lastWrong.fix)after+=`<div class="fix wasfix"><span>Az önceki “${lastWrong.t}” yerine</span>${lastWrong.fix}</div>`;
+ after+=`<p class="spkq">Şimdi ${N[me]} sesli söylesin:</p>${pick.ok===true?'':`<div class="sent sm">${best.t}</div>`}`+spk(best.t,sc.alt,[me]);
  after+=`<button class="btn wide" data-a="sn">${V.t<l.scene.length-1?'Devam':'Sahneyi bitir'}</button>`}
 h=`<div class="stage">${fig(npc(l),l.npc[0])}${pl.map(w=>fig(chr(w,'md',base(w)),N[w])).join('')}</div>
 <div class="log">${lg}${cur}${mine}</div>
-${pick?after:`<p class="turn">Sıra ${N[me]}${suf(me)} ${me==='m'?'💗':'💜'}</p>${lastWrong?fbBox(lastWrong,lastWrong.fix||best.t):''}${hint}${opts}${V.wr.length?'<p class="hint">Bu cümle tekrar listenize eklendi; birkaç gün içinde yeniden sorulacak.</p>':''}`}
+${pick?after:`<p class="turn">Sıra ${N[me]}${suf(me)} ${me==='m'?'💗':'💜'}</p>${opts}${lastWrong?fbBox(lastWrong,''):''}${hint}${V.wr.length?'<p class="hint">Başka bir şıkkı deneyin. Bu cümle tekrar listenize eklendi.</p>':''}`}
 <p class="count">${V.t+1} / ${l.scene.length}</p>`}
 else if(V.s===3)h=kurBlock(l);
 else if(V.s===4&&l.script&&V.sk<l.script.length)h=scriptCard(l);
@@ -377,10 +382,17 @@ if(V.n==='who')whoPick();else if(V.n==='home')home();else if(V.n==='lv')level();
 CH.mount();save()}
 const cheer=(ws,ok)=>{ws.forEach(w=>CH.react(w,ok?'happy':'oops'));ok?SND.ok():SND.no()};
 const top=()=>window.scrollTo({top:0});
-function newTurn(){V.got=null;V.wr=[];V.tr=false;V.sugNow=null;V.hint=false;V.first=false;V.so=shuf(range(LV[V.id].scene[V.t].opts.length))}
+// Bir öğeyi ekranda göster: start=true ise üstte (karakterler hemen üstünde kalsın diye biraz boşluk), değilse görünür olacak kadar
+function focusEl(sel,start){const el=document.querySelector(sel);if(!el)return;
+ const r=el.getBoundingClientRect(),y=window.scrollY;
+ if(start){window.scrollTo({top:Math.max(0,y+r.top-90)});return}
+ if(r.bottom>innerHeight-20||r.top<0)window.scrollTo({top:Math.max(0,y+r.top-Math.max(80,innerHeight*.25)),behavior:'smooth'})}
+function newTurn(){V.logAll=false;V.got=null;V.wr=[];V.tr=false;V.sugNow=null;V.hint=false;V.first=false;V.so=shuf(range(LV[V.id].scene[V.t].opts.length))}
 
 const A={
-home(){V={n:'home'};render();top()},
+home(){if(V.n==='lv'&&V.s>=1&&V.s<=4&&!S.done[V.id]&&!confirm('Bölümden çıkılsın mı? Bu bölümde kaldığınız yer kaydedilmez (kalpler ve hatalar kayıtlı kalır).'))return;
+ if(V.n==='gram'&&V.k>=0&&V.k<(GR[V.id]?GR[V.id].q.length:0)&&!confirm('Dersten çıkılsın mı? Kaldığınız soru kaydedilmez.'))return;
+ V={n:'home'};render();top()},
 who(){V={n:'who'};render();top()},
 setwho(w){S.who=w;V={n:'home'};render();top();(w==='biz'?['m','b']:[w]).forEach(x=>CH.react(x,'wave'))},
 open(id){V={n:'lv',id,s:0,i:0,mist:0};render();top();PL(LV[id]).forEach(w=>CH.react(w,'wave'))},
@@ -431,16 +443,16 @@ step(k){k=+k;const l=LV[V.id];V.sugNow=null;V.ho=null;V.lastWho=null;V.spk=null;
  else if(k===3){V.s=3;V.kl=kurItems(l);V.ki=0;kurReset();if(!V.kl.length){A.step(4);return}V.lastWho=V.kl[0].who;render();top()}
  else{V.s=4;V.sk=0;V.rv=false;V.lastWho=l.script&&l.script[0]?l.script[0].who:null;render();top()}},
 wp(){V.i--;render()},
-qa(i){i=+i;const it=V.items[V.k],ok=V.opts[i].id===it.id,who=S.who;V.ans=i;srs(it.id,ok);
+qa(i){i=+i;if(V.ans!=null)return;const it=V.items[V.k],ok=V.opts[i].id===it.id,who=quizWho();V.ans=i;srs(it.id,ok);
  if(ok){addH(who,1);stat(who,true)}else{V.mist=(V.mist||0)+1;logErr(who,'kelime',`${LV[it.lid].t} · kelime`,`${it.e} → ${V.opts[i].w}`,`${it.e} = ${it.w} (${it.tr})`)}
- say(it.w);render();cheer(reactors(),ok)},
+ say(it.w);render();cheer(V.n==='lv'&&S.who==='biz'?[who]:reactors(),ok)},
 qn(){V.k++;V.sugNow=null;
  if(V.n==='rev'){prepRev();render();top();return}
  if(V.k<V.items.length){setOpts(ALL.filter(x=>x.lid===V.id));render();top()}
  else A.step(2)},
 sa(i){i=+i;const l=LV[V.id],sc=l.scene[V.t],o=sc.opts[i],me=sc.who,who=actor(me);
- if(o.ok){V.got=i;const first=!V.wr.length;V.first=first;if(first){addH(who,o.ok===true?1:.5);stat(who,true)}render();cheer([me],true);say(o.t,0,me)}
- else{V.wr.push(i);V.mist++;logErr(who,o.tag,`${l.t} · tur ${V.t+1}`,o.t,o.fix||bestOf(sc.opts).t);srs(sid(V.id,sc),false);render();cheer([me],false)}},
+ if(o.ok){V.got=i;const first=!V.wr.length;V.first=first;if(first){addH(who,o.ok===true?1:.5);stat(who,true)}render();focusEl('.bub.mine');cheer([me],true);say(o.t,0,me)}
+ else{V.wr.push(i);V.mist++;logErr(who,o.tag,`${l.t} · tur ${V.t+1}`,o.t,o.fix||bestOf(sc.opts).t);srs(sid(V.id,sc),false);render();focusEl('.fbx');cheer([me],false)}},
 sn(){const l=LV[V.id],sc=l.scene[V.t],who=actor(sc.who);
  const sm=V.sum[who]||(V.sum[who]={n:0,ok:0});sm.n++;if(V.first)sm.ok++;
  V.log.push([sc.by?sc.by+'q':'n',sc.npc],[sc.who,sc.opts[V.got].t]);V.spk=null;
@@ -449,8 +461,9 @@ sn(){const l=LV[V.id],sc=l.scene[V.t],who=actor(sc.who);
   // Takım bonusu: İkimiz modunda ikiniz de kendi turlarınızın hepsini ilk denemede bildiyseniz
   if(S.who==='biz'&&ws.includes('m')&&ws.includes('b')&&ws.every(w=>V.sum[w].ok===V.sum[w].n)&&!V.bonus){V.bonus=true;S.hearts+=3}
   render();top();setTimeout(()=>{PL(l).forEach(w=>CH.react(w,'happy',1800));SND.win()},200)}},
-hint(){V.hint=true;render()},
-hok(){const w=V.ho;V.ho=null;if(w)V.lastWho=w;const sa=V.hoSay;V.hoSay=null;render();top();if(sa)say(...sa)},
+hint(){V.hint=true;render();focusEl('.hintbox')},
+logall(){V.logAll=true;render()},
+hok(){const w=V.ho;V.ho=null;if(w)V.lastWho=w;const sa=V.hoSay;V.hoSay=null;render();if(V.s===2)focusEl('.bub.cur',true);else top();if(sa)say(...sa)},
 hooff(){S.ho=false;A.hok()},
 hotog(){S.ho=S.ho===false;render()},
 unf(k){UNF[k]=!UNF[k];render()},
@@ -463,7 +476,7 @@ kchk(){const l=LV[V.id],it=V.kl[V.ki],who=actor(it.who),ok=kurOk(it);V.kres=ok?'
 kretry(){V.ka=[];V.kres=null;V.spk=null;render()},
 knext(){V.ki++;const t=V.ktried;kurReset();V.ktried=false;if(V.ki<V.kl.length)turnTo(V.kl[V.ki].who);else A.step(4)},
 rv(){V.rv=true;const x=LV[V.id].script[V.sk];render();say(x.en,0,x.who)},
-sk(){const l=LV[V.id];V.sk++;V.rv=false;V.spk=null;if(V.sk<l.script.length)turnTo(l.script[V.sk].who);else{render();top()}},
+sk(){const l=LV[V.id];V.sk++;V.rv=false;V.spk=null;if(V.sk<l.script.length)V.lastWho=l.script[V.sk].who;render();top()},
 trt(){V.tr=!V.tr;render()},
 fin(){S.done[V.id]=true;S.hearts+=5;V.s=5;render();top();const l=LV[V.id];setTimeout(()=>{PL(l).forEach(w=>CH.react(w,'happy'));SND.win()},250)},
 gram(id){S.sug=S.sug.filter(x=>x.lesson!==id);V={n:'gram',id,k:-1,ok:0};render();top()},

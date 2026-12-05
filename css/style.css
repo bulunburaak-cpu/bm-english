@@ -281,3 +281,6 @@ button:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
 .steps.jump button{padding:0 2px;font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* Uyarı kutusunda yazı tek parça kalsın */
 .toast>span{flex:1}
+.fix.wasfix{margin-top:10px;flex-wrap:wrap}
+.fix.wasfix span{white-space:normal}
+.fix.wasfix span{text-transform:none;letter-spacing:0;font-size:13px;flex-basis:100%}
