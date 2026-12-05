@@ -67,10 +67,23 @@ const CH=window.CH||{el:(w,s,b,f)=>f||'',mount:NOOP,talk:NOOP,stopAll:NOOP,react
 const SND=window.SND||{ok:NOOP,no:NOOP,win:NOOP,setMuted:NOOP,muted:()=>true};
 
 // Sesli okuma; who verilirse o karakter konuşurken ağzını oynatır
-let sayId=0;
-function say(t,rate,who){try{const s=window.speechSynthesis;if(!s)return;s.cancel();CH.stopAll();const id=++sayId;const u=new SpeechSynthesisUtterance(t.replace(/…/g,'').trim());u.lang='en-GB';u.rate=rate||.92;const vs=s.getVoices();const v=vs.find(v=>v.lang==='en-GB')||vs.find(v=>/^en/.test(v.lang));if(v)u.voice=v;
-if(who){const stop=()=>{if(id===sayId)CH.talk(who,false)};u.onstart=()=>{if(id===sayId)CH.talk(who,true)};u.onend=stop;u.onerror=stop;setTimeout(stop,1500+t.length*90/u.rate)}
-s.speak(u)}catch(e){}}
+// iPhone notları: cancel()'dan hemen sonra speak() bazen sessizce düşer, bu yüzden araya kısa bir bekleme konur.
+// Ses hiç başlamazsa (sessiz düğmesi, destek yok) bir kez kısa bir uyarı gösterilir.
+let sayId=0,spokeOnce=false,hinted=false,sayFails=0,VOICES=[];
+const loadVoices=()=>{try{VOICES=window.speechSynthesis.getVoices()||[]}catch(e){}};
+try{if(window.speechSynthesis){loadVoices();window.speechSynthesis.onvoiceschanged=loadVoices}}catch(e){}
+function toast(html,ms){const old=document.querySelector('.toast');if(old)old.remove();const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.innerHTML=html+'<button aria-label="Kapat">✕</button>';d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),ms||7000)}
+function sayHint(none){if(hinted)return;hinted=true;toast(none?'🔈 Bu tarayıcı sesli okumayı desteklemiyor. Kelimeyi kartta okuyup sesli söyleyin.':'🔈 Ses gelmiyor mu? iPhone\'un yanındaki <b>sessiz düğmesini kapatın</b> ve sesi açın.',9000)}
+function say(t,rate,who){try{const s=window.speechSynthesis;if(!s||typeof SpeechSynthesisUtterance==='undefined'){sayHint(true);return}
+const id=++sayId;CH.stopAll();
+const u=new SpeechSynthesisUtterance(t.replace(/…/g,'').replace(/^[📍📢]\s*/u,'').trim());u.lang='en-GB';u.rate=rate||.92;
+if(!VOICES.length)loadVoices();const v=VOICES.find(v=>v.lang==='en-GB')||VOICES.find(v=>/^en[-_]GB/i.test(v.lang))||VOICES.find(v=>/^en/i.test(v.lang));if(v)u.voice=v;
+let started=false;
+const stop=()=>{if(who&&id===sayId)CH.talk(who,false)};
+u.onstart=()=>{started=true;spokeOnce=true;if(who&&id===sayId)CH.talk(who,true)};u.onend=stop;u.onerror=stop;
+if(who)setTimeout(stop,1500+t.length*90/u.rate);
+const go=()=>{if(id!==sayId)return;try{s.resume()}catch(e){}s.speak(u);setTimeout(()=>{if(id===sayId&&!started&&!spokeOnce&&++sayFails>=2)sayHint()},2500)};
+if(s.speaking||s.pending){s.cancel();setTimeout(go,120)}else go()}catch(e){}}
 const sb=(t,r,who)=>{SAY.push([t,r,who]);return SAY.length-1};
 const bg=w=>P[w]?`background-image:url(${P[w]})`:'';
 const av=(w,c)=>`<span class="av ${w} ${c||''}" style="${bg(w)}">${P[w]?'':N[w][0]}</span>`;
@@ -110,9 +123,11 @@ return `<svg viewBox="0 0 400 160" preserveAspectRatio="xMidYMax slice" aria-hid
 
 // Sıradaki bölüm, bir önceki bitince açılır; bitirilmiş bölüm (araya yeni bölüm girse bile) açık kalır
 const isOpen=(list,i)=>i===0||!!S.done[list[i-1]]||!!S.done[list[i]];
-function stopBtn(id,open){const g=GR[id],l=g||LV[id];if(!l)return '';const done=S.done[id];
-const sub=g?g.sub:`${l.en} · ${l.who}`;
+function stopBtn(id,open,prev){const g=GR[id],l=g||LV[id];if(!l)return '';const done=S.done[id];
+const p=prev&&(GR[prev]||LV[prev]);
+const sub=open?(g?g.sub:`${l.en} · ${l.who}`):`Önce “${p?p.t:'önceki durak'}” bitmeli`;
 return `<button class="stop ${open?'':'lock'} ${done?'done':''}" ${open?`data-a="${g?'gram':'open'}" data-v="${id}"`:'disabled'}><span class="dot">${l.e}</span><span class="st"><b>${l.t}</b><small>${sub}</small></span><span class="badge">${done?'✓ Tamam':open?'Başla':'🔒'}</span></button>`}
+const route=list=>list.map((id,i)=>stopBtn(id,isOpen(list,i),list[i-1])).join('');
 const soon=s=>`<div class="stop lock"><span class="dot">${s[0]}</span><span class="st"><b>${s[1]}</b><small>${s[2]} · yakında</small></span><span class="badge">🔒</span></div>`;
 
 function sugCard(){const s=S.sug[0];if(!s||!GR[s.lesson])return '';const g=GR[s.lesson];
@@ -130,8 +145,8 @@ app.innerHTML=`<header class="top"><h1>Burak &amp; Merve<small>Birlikte Londra y
 ${cift||art?'':'<p class="hint">Fotoğrafınızı eklemek için yuvarlaklara dokunun.</p>'}
 <div class="row2"><button class="btn" data-a="rev">🔁 Tekrar · ${d}</button><button class="btn soft" data-a="errs">📒 Hata defteri · ${ne}</button></div>
 ${sugCard()}
-<h2 class="sec">Seyahat rotası</h2>${C.TRIP.map((id,i)=>stopBtn(id,isOpen(C.TRIP,i))).join('')}${(C.SOON||[]).map(soon).join('')}
-<h2 class="sec">Burak'ın kariyer yolu</h2>${C.CAREER.map((id,i)=>stopBtn(id,isOpen(C.CAREER,i))).join('')}${(C.SOONJ||[]).map(soon).join('')}
+<h2 class="sec">Seyahat rotası</h2><p class="hint" style="margin-top:-4px">Duraklar sırayla açılır: bir durağı bitirince (Birlikte görevi dahil) sıradaki açılır.</p>${route(C.TRIP)}${(C.SOON||[]).map(soon).join('')}
+<h2 class="sec">Burak'ın kariyer yolu</h2>${route(C.CAREER)}${(C.SOONJ||[]).map(soon).join('')}
 <div class="date"><h3>Bu akşamın görevi 💞</h3><p>${C.DATES[day()%C.DATES.length]}</p></div>`}
 
 function whoPick(){

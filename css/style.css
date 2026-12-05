@@ -202,3 +202,6 @@ button:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
 .skip{display:block;margin:6px auto 0;padding:0 16px;font-weight:800;font-size:15px;color:var(--plum);text-decoration:underline;text-underline-offset:3px}
 .steps.jump button{font-size:13px;font-weight:800;padding:0 12px;min-height:44px;border-radius:999px;background:var(--card);color:var(--ink);border:2px solid var(--line)}
 .steps.jump button.on{background:var(--plum);color:var(--onplum);border-color:var(--plum)}
+/* Kısa bilgi kutusu (ör. ses gelmiyorsa) */
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(520px,calc(100% - 32px));z-index:60;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);border-radius:16px;padding:12px 8px 12px 14px;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast button{flex:none;width:44px;height:44px;color:inherit;font-size:16px}
