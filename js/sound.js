@@ -12,7 +12,8 @@ function ac(){
   return ctx;
 }
 // iPhone sesi ancak bir dokunuştan sonra açar
-['pointerdown','touchend','keydown'].forEach(ev=>window.addEventListener(ev,()=>{if(!muted)ac()},{passive:true}));
+// Mikrofon düğmelerinde uyandırma: iPhone ses oturumunu değiştirip dinlemeyi kesebiliyor
+['pointerdown','touchend','keydown'].forEach(ev=>window.addEventListener(ev,e=>{if(muted)return;const t=e.target;if(t&&t.closest&&t.closest('[data-a=mic],[data-a=rec]'))return;ac()},{passive:true}));
 
 function tone(c,f,t,dur,vol,type){
   const o=c.createOscillator(),g=c.createGain();

@@ -75,41 +75,59 @@ function compare(targets,heardList){let best=null;
    Mikrofon kapanınca normal hoparlöre geri dönülür (iOS 17+ Safari'de navigator.audioSession). */
 function session(t){try{if(navigator.audioSession&&navigator.audioSession.type!==t)navigator.audioSession.type=t}catch(e){}}
 // Oyunun efekt sesleri (zil vb.) açık kalırsa iPhone ikinci dinlemeyi kesebiliyor: önce sustur
-function quiet(){try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}try{window.SND&&SND.pause&&SND.pause()}catch(e){}}
+function quiet(){try{const s=window.speechSynthesis;if(s&&(s.speaking||s.pending))s.cancel()}catch(e){}}
 
-/* ---------- Dinle ---------- */
-let rec=null;
-function stopListen(){if(rec){try{rec.stop()}catch(e){}}}
+/* ---------- Dinle ----------
+   iPhone notları:
+   - Önceki dinleme tam kapanmadan (end olayı gelmeden) yenisi başlarsa iPhone yenisini "aborted" ile keser.
+     Bu yüzden tek bir tanıyıcı kullanılır; sonuç ancak tanıyıcı gerçekten kapanınca verilir,
+     kapanmamış bir oturum varsa yenisi onun kapanmasını bekler.
+   - Dinleme sırasında başka ses (zil, okuma) çalmamalı. */
+let R=null,active=false,cur=null,waiting=null;
+function stopListen(){if(R&&active){try{R.stop()}catch(e){}}}
+function makeR(){const r=new SR();
+  r.lang='en-GB';r.interimResults=true;r.continuous=false;r.maxAlternatives=3;
+  r.onstart=()=>{if(cur){cur.started=Date.now();cur.on('start')}};
+  r.onaudiostart=()=>cur&&cur.on('audio');
+  r.onspeechstart=()=>cur&&cur.on('speech');
+  r.onresult=e=>{if(!cur)return;const res=e.results;if(!res||!res.length)return;
+    const all=Array.from(res).map(x=>x[0]&&x[0].transcript||'').join(' ').replace(/\s+/g,' ').trim();
+    const list=[all];const last=res[res.length-1];
+    if(res.length===1)for(let j=1;j<last.length;j++)if(last[j]&&last[j].transcript)list.push(last[j].transcript);
+    if(all)cur.heard=list;cur.on('partial',all);
+    // Kesin sonuç geldi: kapat, sonucu end olayında ver
+    if(last.isFinal&&Array.from(res).every(x=>x.isFinal)){try{r.stop()}catch(e){}}};
+  r.onerror=e=>{if(cur&&!cur.err)cur.err=e.error||'error'};
+  r.onend=()=>{active=false;const c=cur;cur=null;if(c)c.end();
+    if(waiting){const w=waiting;waiting=null;setTimeout(w,150)}};
+  return r}
 // cb({heard:[...]} | {error:'...'}) bir kez çağrılır; on(durum, metin) ara bilgiler içindir
 function listen(cb,on,tries){on=on||(()=>{});tries=tries||0;
   if(!SR){cb({error:'unsupported'});return}
-  if(rec){try{rec.abort()}catch(e){}rec=null}
-  if(!tries){quiet();session('auto')}
-  let done=false,heard=[],guard,started=0,me=null;
-  const fin=x=>{if(done)return;done=true;clearTimeout(guard);if(rec===me)rec=null;cb(x)};
+  quiet();
+  // Önceki oturum hâlâ açıksa kapat, kapanınca başla
+  if(active){waiting=()=>listen(cb,on,tries);on('wait');try{R.abort()}catch(e){}
+    setTimeout(()=>{if(waiting&&active){active=false;cur=null;const w=waiting;waiting=null;R=null;w()}},1200);return}
+  let done=false,guard;
+  const c={heard:[],err:null,started:0,on};
+  const fin=x=>{if(done)return;done=true;clearTimeout(guard);cb(x)};
+  c.end=()=>{clearTimeout(guard);
+    if(c.heard.length)return fin({heard:c.heard});
+    const er=c.err||'no-speech';
+    // iPhone bazen hemen "aborted" diyor: tanıyıcıyı yenileyip iki kez daha dene
+    if((er==='aborted'||er==='audio-capture')&&tries<2&&(!c.started||Date.now()-c.started<1500)){
+      done=true;R=null;on('retry');setTimeout(()=>listen(cb,on,tries+1),400);return}
+    fin({error:er})};
   try{
-    const r=new SR();rec=me=r;
-    // interimResults: iPhone sonucu çoğu zaman "kesin" diye işaretlemeden bitiriyor; ara sonuçları da sakla
-    r.lang='en-GB';r.interimResults=true;r.continuous=false;r.maxAlternatives=3;
-    r.onstart=()=>{started=Date.now();on('start')};
-    r.onaudiostart=()=>on('audio');
-    r.onspeechstart=()=>on('speech');
-    r.onresult=e=>{const res=e.results;if(!res||!res.length)return;
-      const all=Array.from(res).map(x=>x[0]&&x[0].transcript||'').join(' ').replace(/\s+/g,' ').trim();
-      const list=[all];const last=res[res.length-1];
-      if(res.length===1)for(let j=1;j<last.length;j++)if(last[j]&&last[j].transcript)list.push(last[j].transcript);
-      if(all)heard=list;on('partial',all);
-      if(last.isFinal&&Array.from(res).every(x=>x.isFinal))fin({heard})};
-    r.onerror=e=>{const er=e.error||'error';
-      if(heard.length&&(er==='no-speech'||er==='aborted'))return fin({heard});
-      // iPhone ikinci denemede bazen hemen "aborted" diyor: kendiliğinden bir kez daha dene
-      if((er==='aborted'||er==='audio-capture')&&tries<2&&(!started||Date.now()-started<1500)){done=true;clearTimeout(guard);if(rec===me)rec=null;on('retry');setTimeout(()=>listen(cb,on,tries+1),350);return}
-      fin({error:er})};
-    r.onend=()=>fin(heard.length?{heard}:{error:'no-speech'});
-    r.start();
+    if(!R)R=makeR();
+    cur=c;active=true;R.start();
     // iPhone'da tanıma bazen kendiliğinden bitmez
-    guard=setTimeout(()=>{try{r.stop()}catch(e){}setTimeout(()=>fin(heard.length?{heard}:{error:'no-speech'}),900)},10000);
-  }catch(e){fin({error:'unsupported'})}}
+    guard=setTimeout(()=>{try{R&&R.stop()}catch(e){}setTimeout(()=>{if(!done){if(cur===c){cur=null;active=false;R=null}c.end()}},1200)},10000);
+  }catch(e){
+    // "zaten çalışıyor" hatası: tanıyıcıyı yenile ve bir kez daha dene
+    cur=null;active=false;R=null;
+    if(tries<2){on('retry');setTimeout(()=>listen(cb,on,tries+1),300)}else fin({error:'start: '+(e&&e.name||'hata')})}}
+const listening=()=>active;
 
 /* ---------- Kendi sesini kaydet ----------
    MediaRecorder iPhone'da sürüme göre bozuk/boş dosya verebiliyor. Bu yüzden ses doğrudan
@@ -172,5 +190,5 @@ function play(url,onEnd){let fired=false;const end=(ok,why)=>{if(!fired){fired=t
     p.src=url;p.volume=1;try{p.load()}catch(e){}
     const q=p.play();if(q&&q.catch)q.catch(e=>end(false,e&&e.name||'engellendi'))}catch(e){end(false,e&&e.name||'hata')}}
 
-window.SPK={canListen,canRecord,listen,stopListen,listening:()=>!!rec,compare,norm,record,stopRecord,recording,unlock,play,lastUrl:()=>lastUrl,info:()=>info};
+window.SPK={canListen,canRecord,listen,stopListen,listening,compare,norm,record,stopRecord,recording,unlock,play,lastUrl:()=>lastUrl,info:()=>info};
 })();
