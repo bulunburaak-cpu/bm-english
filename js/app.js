@@ -82,7 +82,7 @@ let started=false;
 const stop=()=>{if(who&&id===sayId)CH.talk(who,false)};
 u.onstart=()=>{started=true;spokeOnce=true;if(who&&id===sayId)CH.talk(who,true)};u.onend=()=>{stop();end()};u.onerror=()=>{stop();end()};
 if(who)setTimeout(stop,1500+t.length*90/u.rate);
-const go=()=>{if(id!==sayId)return;try{s.resume()}catch(e){}s.speak(u);setTimeout(()=>{if(!started)end();if(id===sayId&&!started&&!spokeOnce&&++sayFails>=2)sayHint()},2500)};
+const go=()=>{if(id!==sayId)return;try{s.resume()}catch(e){}s.speak(u);if(done)setTimeout(end,2500+t.length*110/u.rate);setTimeout(()=>{if(!started)end();if(id===sayId&&!started&&!spokeOnce&&++sayFails>=2)sayHint()},2500)};
 if(s.speaking||s.pending){s.cancel();setTimeout(go,120)}else go()}catch(e){end()}}
 const sb=(t,r,who)=>{SAY.push([t,r,who]);return SAY.length-1};
 
@@ -96,6 +96,7 @@ function spk(target,alts,who){if(!target)return '';
  if(!L&&!R)return `<p class="hint spknone">🎤 Bu tarayıcı sesinizi dinleyemiyor. Sorun değil: sesli söyleyip devam edin.</p>`;
  const old=V.spk&&V.spk.t===target?V.spk.html:'';
  return `<div class="spk" data-i="${i}"><div class="spkbtns">${L?`<button class="btn soft" data-a="mic" data-v="${i}">🎤 Söyle</button>`:''}${R?`<button class="btn soft" data-a="rec" data-v="${i}">🎧 Kendini dinle</button>`:''}</div><div class="spkout" aria-live="polite">${old}</div></div>`}
+const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const spkOut=i=>document.querySelector(`.spk[data-i="${i}"] .spkout`);
 const spkBtn=(i,a)=>document.querySelector(`.spk[data-i="${i}"] [data-a="${a}"]`);
 function spkSet(i,html){if(!SPKT[i])return;const o=spkOut(i);if(o)o.innerHTML=html;V.spk={t:SPKT[i].t,html}}
@@ -103,7 +104,7 @@ const SPKERR={'not-allowed':'Mikrofon izni verilmedi. Sorun değil: sesli söyle
 function spkResult(i,r){const T=SPKT[i],pct=Math.round(r.score*100);
  const words=r.words.map(w=>`<span class="${w.ok===false?'sw-no':'sw-ok'}">${w.t}</span>`).join(' ');
  const msg=pct>=80?'Çok iyi! 💗':pct>=50?'Az kaldı! Pembe kelimelere dikkat 🙂':'Bir daha deneyelim, önce 🔊 ile dinleyin 🙂';
- spkSet(i,`<div class="spkres ${pct>=80?'good':''}"><b>${msg}</b><p class="spkw">${words}</p>${r.target!==T.t?'<small>Bu söyleyiş de doğru kabul edildi.</small>':''}<small>Duyduğum: “${(r.heard||'').replace(/</g,'&lt;')}”</small><button class="chip" data-a="spksay" data-v="${i}">🔊 Doğrusu</button></div>`);
+ spkSet(i,`<div class="spkres ${pct>=80?'good':''}"><b>${msg}</b><p class="spkw">${words}</p>${r.target!==T.t?'<small>Bu söyleyiş de doğru kabul edildi.</small>':''}<small>Duyduğum: “${esc(r.heard)}”</small><button class="chip" data-a="spksay" data-v="${i}">🔊 Doğrusu</button></div>`);
  const ws=(T.who||[]);if(pct>=80){ws.forEach(w=>CH.react(w,'happy'));SND.ok()}else if(pct<50)ws.forEach(w=>CH.react(w,'oops'))}
 const bg=w=>P[w]?`background-image:url(${P[w]})`:'';
 const av=(w,c)=>`<span class="av ${w} ${c||''}" style="${bg(w)}">${P[w]?'':N[w][0]}</span>`;
@@ -309,25 +310,34 @@ mic(i){const T=SPKT[+i];if(!T)return;const b=spkBtn(i,'mic'),g=SPKG;
  if(SPK.listening()){SPK.stopListen();return}
  if(SPK.recording())SPK.stopRecord();
  if(b){b.textContent='👂 Dinliyorum… bitince dokunun';b.classList.add('on')}
- spkSet(+i,'<p class="hint">Şimdi İngilizce söyleyin 🎤</p>');
+ spkSet(+i,'<p class="hint">Mikrofon açılıyor…</p>');
+ const live=(h,d)=>{if(g!==SPKG)return;const o=spkOut(i);if(o)o.innerHTML=`<p class="hint">${h}</p>${d?`<small class="spkdbg">${esc(d)}</small>`:''}`};
  SPK.listen(res=>{if(g!==SPKG)return;const b2=spkBtn(i,'mic');if(b2){b2.textContent='🎤 Tekrar söyle';b2.classList.remove('on')}
   if(res.error){if(res.error==='not-allowed'||res.error==='service-not-allowed'||res.error==='unsupported'){micOff=true;if(b2)b2.remove()}
-   spkSet(+i,`<p class="hint">🎤 ${SPKERR[res.error]||'Ses tanınamadı. Tekrar deneyin ya da sesli söyleyip devam edin.'}</p>`);return}
-  spkResult(+i,SPK.compare([T.t,...T.alts],res.heard))})},
+   spkSet(+i,`<p class="hint">🎤 ${SPKERR[res.error]||'Ses tanınamadı. Tekrar deneyin ya da sesli söyleyip devam edin.'}</p><small class="spkdbg">Durum: ${esc(res.error)}</small>`);return}
+  spkResult(+i,SPK.compare([T.t,...T.alts],res.heard))},
+ (st,txt)=>{if(st==='start')live('Şimdi İngilizce söyleyin 🎤','Durum: dinleme başladı');
+  else if(st==='audio')live('Şimdi İngilizce söyleyin 🎤','Durum: mikrofon açık');
+  else if(st==='speech')live('Sizi duyuyorum… 👂','Durum: ses algılandı');
+  else if(st==='partial')live('Sizi duyuyorum… bitince düğmeye dokunun 👂','Duyduğum: “'+txt+'”')})},
 rec(i){const T=SPKT[+i];if(!T)return;SPK.unlock();const g=SPKG;
  if(SPK.recording()){SPK.stopRecord();return}
  if(SPK.listening())SPK.stopListen();
  const b=spkBtn(i,'rec');
+ const resBox=(msg)=>`<div class="spkres"><b>${msg}</b><div class="spkbtns"><button class="chip" data-a="spksay" data-v="${i}">🔊 Doğrusu</button><button class="chip" data-a="spkme" data-v="${i}">▶️ Benim sesim</button></div><small class="spkdbg">Kayıt: ${esc(SPK.info())}</small></div>`;
  SPK.record(url=>{if(g!==SPKG)return;const b2=spkBtn(i,'rec');if(b2){b2.textContent='🎧 Tekrar kaydet';b2.classList.remove('on')}
-   spkSet(+i,`<div class="spkres"><b>Önce doğrusu, sonra siz 👂</b><div class="spkbtns"><button class="chip" data-a="spksay" data-v="${i}">🔊 Doğrusu</button><button class="chip" data-a="spkme">▶️ Benim sesim</button></div></div>`);
-   say(T.t,.92,(T.who||[])[0],()=>setTimeout(()=>SPK.play(url),250))},
+   spkSet(+i,resBox('Önce doğrusu, sonra siz 👂'));
+   say(T.t,.92,(T.who||[])[0],()=>setTimeout(()=>{if(g!==SPKG)return;SPK.play(url,(ok,why)=>{if(g!==SPKG||ok)return;
+     spkSet(+i,resBox('Kaydınız hazır: dinlemek için ▶️ Benim sesim\'e dokunun')+`<small class="spkdbg">Otomatik çalmadı: ${esc(why||'')}</small>`)})},300))},
   err=>{if(g!==SPKG)return;const b2=spkBtn(i,'rec');if(b2){b2.textContent='🎧 Kendini dinle';b2.classList.remove('on')}
    if(err==='not-allowed'||err==='unsupported'){recOff=true;if(b2)b2.remove()}
-   spkSet(+i,`<p class="hint">🎧 ${SPKERR[err]||'Kayıt yapılamadı. Sesli söyleyip devam edin.'}</p>`)});
- if(b){b.textContent='⏹ Bitir (kaydediliyor…)';b.classList.add('on')}
- spkSet(+i,'<p class="hint">Söyleyin, bitince ⏹ dokunun 🎙️</p>')},
+   spkSet(+i,`<p class="hint">🎧 ${SPKERR[err]||'Kayıt yapılamadı. Sesli söyleyip devam edin.'}</p><small class="spkdbg">Durum: ${esc(err)}${SPK.info()?' · '+esc(SPK.info()):''}</small>`)},
+  ()=>{if(g!==SPKG)return;const b2=spkBtn(i,'rec');if(b2){b2.textContent='⏹ Bitir (kaydediliyor…)';b2.classList.add('on')}
+   const o=spkOut(i);if(o)o.innerHTML='<p class="hint">Kaydediyorum: söyleyin, bitince ⏹ dokunun 🎙️</p>'});
+ if(b)b.textContent='⏳ Mikrofon açılıyor…';
+ spkSet(+i,'<p class="hint">Mikrofon açılıyor…</p>')},
 spksay(i){const T=SPKT[+i];if(T)say(T.t,.92,(T.who||[])[0])},
-spkme(){SPK.unlock();const u=SPK.lastUrl();if(u)SPK.play(u)},
+spkme(i){const u=SPK.lastUrl();if(!u)return;SPK.play(u,(ok,why)=>{if(ok)return;const o=spkOut(i);if(o)o.insertAdjacentHTML('beforeend',`<small class="spkdbg">Çalınamadı: ${esc(why||'')}</small>`)})},
 mute(){S.mute=!S.mute;SND.setMuted(S.mute);render();if(!S.mute)SND.ok()},
 wn(){const l=LV[V.id];if(V.i<l.words.length-1){V.i++;render();top()}else A.step(1)},
 // Kelimeleri atla: hepsi tekrar listesine girsin, Hatırla adımı başlasın

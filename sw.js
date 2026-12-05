@@ -3,7 +3,7 @@
    3 saniyede gelmezse ya da internet yoksa kayıtlı kopya kullanılır.
    Google yazı tipleri: bir kez inince kayıtlı kopyadan gelir.
    Yeni sürüm yayınlarken VERSION'ı artırmak yeterli. */
-const VERSION = 'bm-eng-sw-9';
+const VERSION = 'bm-eng-sw-10';
 const SHELL = [
   './',
   'index.html',

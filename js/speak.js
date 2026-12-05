@@ -70,60 +70,85 @@ function compare(targets,heardList){let best=null;
     if(!best||r.score>best.score+1e-9)best=r}));
   return best||{score:0,words:[],target:targets[0],heard:''}}
 
+/* ---------- iPhone ses oturumu ----------
+   Mikrofon açılınca iPhone sesi kulaklık hoparlöründen (kulağa tutulan yerden) çok kısık verir.
+   Mikrofon kapanınca normal hoparlöre geri dönülür (iOS 17+ Safari'de navigator.audioSession). */
+function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
+
 /* ---------- Dinle ---------- */
 let rec=null;
 function stopListen(){if(rec){try{rec.stop()}catch(e){}}}
-function listen(cb){ // cb({heard:[...]} | {error:'...'}) bir kez çağrılır
+// cb({heard:[...]} | {error:'...'}) bir kez çağrılır; on(durum, metin) ara bilgiler içindir
+function listen(cb,on){on=on||(()=>{});
   if(!SR){cb({error:'unsupported'});return}
   if(rec){try{rec.abort()}catch(e){}rec=null}
   try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}
   let done=false,heard=[],guard;
-  const fin=x=>{if(done)return;done=true;clearTimeout(guard);rec=null;cb(x)};
+  const fin=x=>{if(done)return;done=true;clearTimeout(guard);rec=null;session('playback');cb(x)};
   try{
+    session('play-and-record');
     const r=new SR();rec=r;
-    r.lang='en-GB';r.interimResults=false;r.continuous=false;r.maxAlternatives=5;
-    r.onresult=e=>{const res=e.results;heard=[];
-      if(res.length){const first=res[0];for(let j=0;j<first.length;j++)heard.push(first[j].transcript);
-        if(res.length>1)heard.unshift(Array.from(res).map(x=>x[0].transcript).join(' '))}
-      if(res.length&&res[res.length-1].isFinal)fin({heard})};
-    r.onerror=e=>fin({error:e.error||'error'});
+    // interimResults: iPhone sonucu çoğu zaman "kesin" diye işaretlemeden bitiriyor; ara sonuçları da sakla
+    r.lang='en-GB';r.interimResults=true;r.continuous=false;r.maxAlternatives=3;
+    r.onstart=()=>on('start');
+    r.onaudiostart=()=>on('audio');
+    r.onspeechstart=()=>on('speech');
+    r.onresult=e=>{const res=e.results;if(!res||!res.length)return;
+      const all=Array.from(res).map(x=>x[0]&&x[0].transcript||'').join(' ').replace(/\s+/g,' ').trim();
+      const list=[all];const last=res[res.length-1];
+      if(res.length===1)for(let j=1;j<last.length;j++)if(last[j]&&last[j].transcript)list.push(last[j].transcript);
+      if(all)heard=list;on('partial',all);
+      if(last.isFinal&&res.length&&Array.from(res).every(x=>x.isFinal))fin({heard})};
+    r.onerror=e=>{const er=e.error||'error';if((er==='no-speech'||er==='aborted')&&heard.length)fin({heard});else fin({error:er})};
     r.onend=()=>fin(heard.length?{heard}:{error:'no-speech'});
     r.start();
     // iPhone'da tanıma bazen kendiliğinden bitmez
-    guard=setTimeout(()=>{try{r.stop()}catch(e){}setTimeout(()=>fin(heard.length?{heard}:{error:'no-speech'}),800)},9000);
+    guard=setTimeout(()=>{try{r.stop()}catch(e){}setTimeout(()=>fin(heard.length?{heard}:{error:'no-speech'}),900)},10000);
   }catch(e){fin({error:'unsupported'})}}
 
 /* ---------- Kendi sesini kaydet ---------- */
-let mr=null,stream=null,chunks=[],lastUrl=null,autoStop=null;
+let mr=null,stream=null,chunks=[],lastUrl=null,autoStop=null,t0=0,info='';
 const recording=()=>!!(mr&&mr.state==='recording');
-function record(onReady,onError){ // kayıt başlar; stopRecord() ya da 7 sn sonra biter, onReady(url) gelir
+function pickType(){let type='';['audio/mp4','audio/aac','audio/webm;codecs=opus','audio/webm'].some(t=>{try{if(MediaRecorder.isTypeSupported(t)){type=t;return true}}catch(e){}return false});return type}
+function record(onReady,onError,onStart){ // kayıt başlar; stopRecord() ya da 7 sn sonra biter, onReady(url) gelir
   if(!canRecord()){onError('unsupported');return}
   try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}
-  navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{
-    stream=s;chunks=[];
-    let type='';['audio/mp4','audio/webm;codecs=opus','audio/webm'].some(t=>{try{if(MediaRecorder.isTypeSupported(t)){type=t;return true}}catch(e){}return false});
-    try{mr=type?new MediaRecorder(s,{mimeType:type}):new MediaRecorder(s)}catch(e){mr=new MediaRecorder(s)}
-    mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-    mr.onstop=()=>{clearTimeout(autoStop);release();
-      if(!chunks.length){onError('empty');return}
-      if(lastUrl)URL.revokeObjectURL(lastUrl);
-      lastUrl=URL.createObjectURL(new Blob(chunks,{type:(mr&&mr.mimeType)||type||'audio/mp4'}));mr=null;onReady(lastUrl)};
-    mr.start();autoStop=setTimeout(stopRecord,7000);
-  },err=>onError(err&&(err.name==='NotAllowedError'||err.name==='SecurityError')?'not-allowed':'error'))}
-function stopRecord(){if(recording()){try{mr.stop()}catch(e){release()}}}
-// Mikrofonu bırak: açık kalırsa iPhone sesi kulaklıktan kısık verir
-function release(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+  session('play-and-record');
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(s=>{
+    stream=s;chunks=[];const type=pickType();
+    let m;try{m=type?new MediaRecorder(s,{mimeType:type}):new MediaRecorder(s)}catch(e){m=new MediaRecorder(s)}
+    mr=m;
+    m.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+    m.onstop=()=>{clearTimeout(autoStop);release();
+      // iPhone son parçayı bazen stop'tan hemen sonra verir: kısa bekle
+      setTimeout(()=>{if(mr===m)mr=null;
+        const size=chunks.reduce((a,c)=>a+c.size,0),mime=(chunks[0]&&chunks[0].type)||m.mimeType||type||'audio/mp4';
+        info=`${((Date.now()-t0)/1000).toFixed(1)} sn · ${Math.round(size/1024)} KB · ${mime}`;
+        if(!size){onError('empty');return}
+        if(lastUrl)URL.revokeObjectURL(lastUrl);
+        lastUrl=URL.createObjectURL(new Blob(chunks,{type:mime.split(';')[0]}));onReady(lastUrl)},150)};
+    t0=Date.now();m.start(500);onStart&&onStart();autoStop=setTimeout(stopRecord,7000);
+  },err=>{session('playback');onError(err&&(err.name==='NotAllowedError'||err.name==='SecurityError')?'not-allowed':'error')})}
+function stopRecord(){if(recording()){try{mr.requestData&&mr.requestData()}catch(e){}try{mr.stop()}catch(e){release()}}}
+// Mikrofonu bırak: açık kalırsa iPhone sesi kısık verir
+function release(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}session('playback')}
 
-/* iPhone'da ses ancak dokunuşla başlatılabilir: dokunuş anında çaları "uyandır" */
+/* ---------- Çal ----------
+   iPhone'da ses ancak bir dokunuşla başlatılabilir. Bu yüzden çalar dokunuş anında "uyandırılır"
+   ve sonra hep aynı çalar kullanılır. */
 let player=null;
+function getPlayer(){if(!player){player=new Audio();player.setAttribute('playsinline','');player.preload='auto'}return player}
 function silent(){const n=800,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
   w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
   v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
   for(let i=0;i<n;i++)v.setUint8(44+i,128);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
 let SIL=null;
-function unlock(){try{if(!player)player=new Audio();if(!SIL)SIL=silent();player.src=SIL;const p=player.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
-function play(url,onEnd){try{if(!player)player=new Audio();player.onended=()=>onEnd&&onEnd(true);player.src=url;
-  const p=player.play();if(p&&p.catch)p.catch(()=>onEnd&&onEnd(false))}catch(e){onEnd&&onEnd(false)}}
+function unlock(){try{const p=getPlayer();if(!p.paused&&p.src&&p.src!==SIL)return;if(!SIL)SIL=silent();p.src=SIL;const q=p.play();if(q&&q.catch)q.catch(()=>{})}catch(e){}}
+// onEnd(true) bitti, onEnd(false, neden) çalınamadı
+function play(url,onEnd){let fired=false;const end=(ok,why)=>{if(!fired){fired=true;onEnd&&onEnd(ok,why)}};
+  try{session('playback');const p=getPlayer();p.onended=()=>end(true);p.onerror=()=>end(false,'dosya açılamadı');
+    p.src=url;p.volume=1;try{p.load()}catch(e){}
+    const q=p.play();if(q&&q.catch)q.catch(e=>end(false,e&&e.name||'engellendi'))}catch(e){end(false,e&&e.name||'hata')}}
 
-window.SPK={canListen,canRecord,listen,stopListen,listening:()=>!!rec,compare,norm,record,stopRecord,recording,unlock,play,lastUrl:()=>lastUrl};
+window.SPK={canListen,canRecord,listen,stopListen,listening:()=>!!rec,compare,norm,record,stopRecord,recording,unlock,play,lastUrl:()=>lastUrl,info:()=>info};
 })();
