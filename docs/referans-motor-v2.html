@@ -197,6 +197,7 @@ app.innerHTML=`<header class="top"><h1>Burak &amp; Merve<small>Birlikte Londra y
 <p class="hint">Fotoğrafınızı eklemek için yuvarlaklara dokunun. Her doğru cevap ağacınıza bir 💗 ekler.</p>
 <div class="row2"><button class="btn" data-a="rev">🔁 Tekrar · ${d}</button><button class="btn soft" data-a="errs">📒 Hatalar · ${ne}</button></div>
 <h2 class="sec">Seyahat rotası</h2>${C.TRIP.map((id,i)=>stopBtn(id,isOpen(C.TRIP,i))).join('')}${C.SOON.map(soon).join('')}
+${C.MGR?`<h2 class="sec">Merve'nin gramer yolu</h2>${C.MGR.map((id,i)=>stopBtn(id,isOpen(C.MGR,i))).join('')}`:''}
 <h2 class="sec">Burak'ın kariyer yolu</h2>${C.CAREER.map((id,i)=>stopBtn(id,isOpen(C.CAREER,i))).join('')}${C.SOONJ.map(soon).join('')}
 <div class="date"><h3>Bu akşamın görevi 💞</h3><p>${C.DATES[day()%C.DATES.length]}</p></div>`}
 
@@ -270,7 +271,7 @@ function errs(){
 const who=V.who||'all';const list=S.err.filter(e=>who==='all'||e.who===who);
 const tally={};list.forEach(e=>{tally[e.tag]=(tally[e.tag]||0)+1});
 const top=Object.entries(tally).sort((a,b)=>b[1]-a[1]);
-const lesson=top.length&&TAGLESSON[top[0][0]]&&top[0][1]>=3?TAGLESSON[top[0][0]]:null;
+const LMAP=who==='m'&&C.TAGSM?C.TAGSM:TAGLESSON;const lesson=top.length&&LMAP[top[0][0]]&&top[0][1]>=3?LMAP[top[0][0]]:null;
 const seg=[['all','Hepsi'],['b','Burak'],['m','Merve']].map(x=>`<button class="${who===x[0]?'on':''}" data-a="ew" data-v="${x[0]}">${x[1]}</button>`).join('');
 const rows=list.slice(-15).reverse().map(e=>`<div class="err-row"><s>${e.said}</s>${e.fix?`<span class="fix">${e.fix}</span>`:''}<span class="tagc">${TAGL[e.tag]||e.tag}</span> <small style="color:var(--mute)">${N[e.who]||''} · ${e.where}</small></div>`).join('');
 app.innerHTML=lhead('📒 Hatalarımız',-1)+`<div class="seg">${seg}</div>
@@ -302,7 +303,7 @@ trt(){V.tr=!V.tr;render()},
 fin(){S.done[V.id]=true;S.hearts+=5;V.s=4;render();top()},
 gram(id){V={n:'gram',id,k:-1,ok:0};render();top()},
 gs(){V.k=0;V.go=shuf(range(GR[V.id].q[0].opts.length));V.ans=null;render();top()},
-ga(i){i=+i;const g=GR[V.id],q=g.q[V.k],o=q.opts[i];V.ans=i;if(o.ok===true){S.hearts++;V.ok++}else if(!o.ok)logErr('b',o.tag,`${g.t} · soru ${V.k+1}`,fillS(q.s,o.t),fillS(q.s,q.opts.find(x=>x.ok===true).t));render()},
+ga(i){i=+i;const g=GR[V.id],q=g.q[V.k],o=q.opts[i];V.ans=i;if(o.ok===true){S.hearts++;V.ok++}else if(!o.ok)logErr(g.who||'b',o.tag,`${g.t} · soru ${V.k+1}`,fillS(q.s,o.t),fillS(q.s,q.opts.find(x=>x.ok===true).t));render()},
 gn(){const g=GR[V.id];V.k++;V.ans=null;if(V.k<g.q.length)V.go=shuf(range(g.q[V.k].opts.length));else if(!S.done[V.id]){S.done[V.id]=true;S.hearts+=5}render();top()},
 rev(){V={n:'rev',k:0,items:shuf(due()).slice(0,12)};if(V.items.length)setOpts(ALL);render();top()},
 errs(){V={n:'errs',who:'all'};render();top()},

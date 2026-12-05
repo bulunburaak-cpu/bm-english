@@ -30,7 +30,9 @@ for (const key of ['TRIP', 'CAREER', 'SOON', 'SOONJ', 'DATES', 'LV', 'GR']) if (
 
 [...C.TRIP, ...C.CAREER].forEach((id) => { if (!C.LV[id] && !C.GR[id]) err(`Rotadaki "${id}" için içerik yok`); });
 for (const id in C.LV) if (!C.TRIP.includes(id) && !C.CAREER.includes(id)) warn(`"${id}" hiçbir rotada değil`);
-for (const id in C.GR) if (!C.CAREER.includes(id)) warn(`"${id}" kariyer rotasında değil`);
+for (const id in C.GR) if (!C.CAREER.includes(id) && !(C.MGR || []).includes(id)) warn(`"${id}" hiçbir gramer rotasında değil`);
+(C.MGR || []).forEach((id) => { if (!C.GR[id]) err(`MGR'deki "${id}" için ders yok`); else if (C.GR[id].who !== 'm') warn(`${id}: Merve'nin dersinde who:"m" olmalı`); });
+for (const k in (C.TAGSM || {})) if (!C.GR[C.TAGSM[k]]) err(`TAGSM: "${k}" için "${C.TAGSM[k]}" dersi yok`);
 
 const checkTag = (where, tag) => {
   if (!tag) err(`${where}: yanlış seçeneğin etiketi (tag) yok`);

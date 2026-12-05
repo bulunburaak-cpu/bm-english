@@ -10,9 +10,11 @@ window.C={
 SCHEMA:2,
 TRIP:["cafe","shop","rest","hotel","pharm","dir","market","talk","mimar","museum","phone","station","air"],
 CAREER:["g1","job","g2","job2","g3","job3","g4","g5","job4","g6","g7","job5","job6","g8"],
+MGR:["m1","m2","m3","m4","m5"],
 SOON:[["🏴","Yeni şehir","Edinburgh: hikâye devam ediyor"],["🩺","Doktorda","At the doctor's"],["🎂","Kutlama","Celebrating together"]],
 SOONJ:[["📊","Sunum yapmak","Giving a presentation"],["📈","Performans görüşmesi","Talking about results"],["🗨️","Gramer 9","Dolaylı anlatım: he said that …"]],
 TAGS:{"zaman":["Zaman","g1"],"durum-fiili":["Durum fiilleri","g2"],"article":["a / an / the","g5"],"edat":["Edatlar (in/on/at, to…)","g3"],"soru-yapisi":["Soru yapısı","g7"],"kelime-sirasi":["Kelime sırası","g7"],"ozne-eksik":["Eksik özne","g7"],"fiil-kalibi":["Fiil kalıbı (to / -ing / 3. hâl)","g8"],"sayilamaz":["Sayılamayan isimler","g5"],"tekil-cogul":["Tekil / çoğul","g5"],"ceviri":["Türkçeden çeviri",""],"kelime-secimi":["Kelime seçimi",""],"kibarlik":["Kibarlık",""],"telaffuz":["Telaffuz",""],"icerik":["Duruma uygunluk",""],"kelime":["Kelime bilgisi",""]},
+TAGSM:{"ozne-eksik":"m1","soru-yapisi":"m1","kelime-sirasi":"m1","kibarlik":"m2","fiil-kalibi":"m2","zaman":"m3","durum-fiili":"m3","article":"m4","tekil-cogul":"m4","sayilamaz":"m4"},
 DATES:[
 "Birbirinize İngilizce 3 iltifat edin. Örnek: You look lovely tonight. / I love your smile. / It suits you!",
 "5 dakika boyunca sadece İngilizce konuşun. Bilmediğiniz kelimede: How do you say … in English?",
@@ -511,6 +513,66 @@ q:[
 {"s":"You ___ at the hotel at eight.","opts":[{"t":"will be picked up","ok":true,"why":"Seni biri alacak: will be + 3. hâl."},{"t":"will pick up","fb":"Sen kimseyi almıyorsun; edilgen gerekir.","tag":"fiil-kalibi"},{"t":"will be pick up","fb":"be'den sonra 3. hâl: picked up.","tag":"fiil-kalibi"}]},
 {"s":"English ___ all over the world.","opts":[{"t":"is spoken","ok":true,"why":"Genel edilgen: is + 3. hâl."},{"t":"is speaking","fb":"Dil konuşmaz; konuşulur.","tag":"fiil-kalibi"},{"t":"speaks","fb":"Dil konuşmaz; konuşulur.","tag":"fiil-kalibi"}]},
 {"s":"The British Museum ___ in 1753.","opts":[{"t":"was founded","ok":true,"why":"Geçmişte edilgen: was founded (kuruldu)."},{"t":"founded","fb":"Müze kendini kurmadı; edilgen gerekir.","tag":"fiil-kalibi"},{"t":"is founded","fb":"Olay geçmişte: was founded.","tag":"zaman"}]},
-{"s":"Our room ___ every day.","opts":[{"t":"is cleaned","ok":true,"why":"Genel edilgen: is cleaned (temizlenir)."},{"t":"is clean","fb":"is clean 'temiz' demek (sıfat); 'temizlenir' için is cleaned.","tag":"kelime-secimi"},{"t":"cleans","fb":"Oda kendini temizlemez.","tag":"fiil-kalibi"}]}]}
+{"s":"Our room ___ every day.","opts":[{"t":"is cleaned","ok":true,"why":"Genel edilgen: is cleaned (temizlenir)."},{"t":"is clean","fb":"is clean 'temiz' demek (sıfat); 'temizlenir' için is cleaned.","tag":"kelime-secimi"},{"t":"cleans","fb":"Oda kendini temizlemez.","tag":"fiil-kalibi"}]}]},
+
+m1:{t:"Merve 1",sub:"am / is / are: her cümlede özne ve fiil",e:"🧩",who:"m",
+rules:[["I am · you are · it is","İngilizcede her cümlede bir özne ve bir fiil olmalı.","I'm Merve. · It's delicious. · We're married.","Kısaltmalar: I'm, you're, it's, we're, they're"],["Olumsuz: not","am / is / are'dan sonra not gelir.","It isn't far. · I'm not tired.","isn't = is not, aren't = are not"],["Soru: yer değiştir","Soruda am / is / are başa geçer.","Is it far? · Are you ready?","Türkçede soru eki sonda, İngilizcede fiil başta"]],
+trap:"<b>Türk tuzağı:</b> Türkçede 'Lezzetli.' tek kelimeyle cümle olur. İngilizcede özne ve fiil şart: <b>It's delicious.</b> (<b>Is delicious</b> ya da <b>Delicious is</b> değil).",
+q:[
+{"s":"___ delicious!","opts":[{"t":"It's","ok":true,"why":"Özne (it) ve fiil (is) şart."},{"t":"Is","fb":"Özne eksik: It's.","tag":"ozne-eksik"},{"t":"Very","fb":"Özne ve fiil eksik.","tag":"ozne-eksik"}]},
+{"s":"I ___ an interior architect.","opts":[{"t":"am","ok":true,"why":"I ile am kullanılır."},{"t":"is","fb":"is he / she / it içindir.","tag":"tekil-cogul"},{"t":"are","fb":"are you / we / they içindir.","tag":"tekil-cogul"}]},
+{"s":"We ___ from Istanbul.","opts":[{"t":"are","ok":true,"why":"we ile are."},{"t":"is","fb":"we çoğul: are.","tag":"tekil-cogul"},{"t":"am","fb":"am sadece I ile.","tag":"tekil-cogul"}]},
+{"s":"___ it far from here?","opts":[{"t":"Is","ok":true,"why":"Soruda is başa gelir."},{"t":"It is","fb":"Bu düz cümle sırası; soru için Is it …?","tag":"soru-yapisi"},{"t":"Are","fb":"it ile is kullanılır.","tag":"tekil-cogul"}]},
+{"s":"The museum ___ open today. It's closed.","opts":[{"t":"isn't","ok":true,"why":"Olumsuz: is not = isn't."},{"t":"not","fb":"is eksik: isn't.","tag":"ozne-eksik"},{"t":"don't","fb":"is'li cümlede olumsuz isn't olur, don't değil.","tag":"fiil-kalibi"}]},
+{"s":"___ you ready to order?","opts":[{"t":"Are","ok":true,"why":"you ile are; soruda başa gelir."},{"t":"Is","fb":"you ile are kullanılır.","tag":"tekil-cogul"},{"t":"Do","fb":"ready bir sıfat; sıfatla are kullanılır.","tag":"soru-yapisi"}]},
+{"s":"This ___ my husband, Burak.","opts":[{"t":"is","ok":true,"why":"Birini tanıtırken: This is …"},{"t":"are","fb":"this tekil: is.","tag":"tekil-cogul"},{"t":"it","fb":"This it denmez: This is …","tag":"ozne-eksik"}]}]},
+
+m2:{t:"Merve 2",sub:"Kibar istekler: Can I have …? Could you …?",e:"🙏",who:"m",
+rules:[["Can I have …?","Bir şey isterken en kolay ve kibar kalıp.","Can I have a latte, please?","Sonuna please eklemek daha kibar"],["Could you …?","Birinden bir şey yapmasını rica ederken.","Could you say that again, please?","can'den daha kibar"],["I'd like … / I'd like to …","İstek bildirmek: isimden önce to yok, fiilden önce to var.","I'd like a tea. · I'd like to pay.","I want … sert duyulabilir"]],
+trap:"<b>Türk tuzağı:</b> 'İstiyorum'u <b>I want</b> diye çevirmek. Anlaşılır ama sert duyulur. Kafede ve mağazada <b>Can I have …?</b> ya da <b>I'd like …</b> kullan.",
+q:[
+{"s":"___ a cappuccino, please?","opts":[{"t":"Can I have","ok":true,"why":"Kibar istek: Can I have …?"},{"t":"I want","fb":"Soru değil ve sert duyulur.","tag":"kibarlik"},{"t":"Give me","fb":"Emir gibi, kaba duyulur.","tag":"kibarlik"}]},
+{"s":"I'd like ___ by card.","opts":[{"t":"to pay","ok":true,"why":"Fiilden önce to: I'd like to pay."},{"t":"pay","fb":"would like ile fiil arasında to şart.","tag":"fiil-kalibi"},{"t":"paying","fb":"would like + to + fiil.","tag":"fiil-kalibi"}]},
+{"s":"I'd like ___ glass of water.","opts":[{"t":"a","ok":true,"why":"İsimden önce to yok, a var: I'd like a glass …"},{"t":"to a","fb":"İsimden önce to gelmez.","tag":"fiil-kalibi"},{"t":"to","fb":"İsimden önce to gelmez.","tag":"fiil-kalibi"}]},
+{"s":"___ you help me, please?","opts":[{"t":"Could","ok":true,"why":"Rica: Could you …?"},{"t":"Do","fb":"Do you help me? 'Genelde bana yardım eder misin' gibi olur; rica için Could.","tag":"kibarlik"},{"t":"Are","fb":"are ile help kullanılmaz.","tag":"soru-yapisi"}]},
+{"s":"Could you speak more ___, please?","opts":[{"t":"slowly","ok":true,"why":"Fiili niteleyen kelime zarf olur: slowly."},{"t":"slow","fb":"speak'i niteleyen kelime zarf olmalı: slowly.","tag":"kelime-secimi"},{"t":"slowness","fb":"Bu bir isim; zarf gerekiyor.","tag":"kelime-secimi"}]},
+{"s":"Can I ___ this on?","opts":[{"t":"try","ok":true,"why":"can + fiilin yalın hâli."},{"t":"to try","fb":"can'den sonra to gelmez.","tag":"fiil-kalibi"},{"t":"trying","fb":"can'den sonra yalın hâl gelir.","tag":"fiil-kalibi"}]},
+{"s":"Excuse me, ___ the toilets?","opts":[{"t":"where are","ok":true,"why":"Soru kelimesi + are + özne."},{"t":"where","fb":"Fiil eksik.","tag":"ozne-eksik"},{"t":"the toilets where are","fb":"Türkçe sıra.","tag":"kelime-sirasi"}]}]},
+
+m3:{t:"Merve 3",sub:"Geniş zaman: I like, she likes",e:"🔄",who:"m",
+rules:[["I / you / we / they + fiil","Alışkanlık, iş, genel durum.","I design homes. · We live in Istanbul.","Fiil yalın kalır"],["he / she / it + fiil-s","Üçüncü tekil kişide fiil -s alır.","Burak works in IT. · She likes pink.","go → goes, watch → watches, have → has"],["Soru ve olumsuz: do / does","Soruda do / does başa, olumsuzda don't / doesn't gelir; fiil yalın kalır.","Do you like coffee? · He doesn't drink tea.","does'tan sonra -s yok: Does he like …? (likes değil)"]],
+trap:"<b>Türk tuzağı:</b> Türkçedeki -yor yüzünden her şeyi -ing ile söylemek. Mesleği anlatırken <b>I am working as an interior architect</b> değil, <b>I work as an interior architect.</b> Bir de he / she ile -s'yi unutmak: <b>Burak work</b> değil <b>Burak works</b>.",
+q:[
+{"s":"Merve ___ homes and offices.","opts":[{"t":"designs","ok":true,"why":"she → fiil -s alır."},{"t":"design","fb":"he / she / it ile fiil -s alır.","tag":"tekil-cogul"},{"t":"is design","fb":"is ile fiilin yalın hâli olmaz.","tag":"fiil-kalibi"}]},
+{"s":"I ___ coffee every morning.","opts":[{"t":"drink","ok":true,"why":"Her sabah olan alışkanlık: geniş zaman."},{"t":"am drinking","fb":"Alışkanlık için geniş zaman kullanılır.","tag":"zaman"},{"t":"drinks","fb":"I ile -s olmaz.","tag":"tekil-cogul"}]},
+{"s":"___ you like London?","opts":[{"t":"Do","ok":true,"why":"Geniş zaman sorusu: Do you …?"},{"t":"Are","fb":"are ile like birlikte olmaz.","tag":"soru-yapisi"},{"t":"Does","fb":"does he / she / it içindir.","tag":"tekil-cogul"}]},
+{"s":"Burak ___ like sugar in his coffee.","opts":[{"t":"doesn't","ok":true,"why":"Olumsuz, üçüncü tekil: doesn't."},{"t":"don't","fb":"he / she / it ile doesn't.","tag":"tekil-cogul"},{"t":"isn't","fb":"is ile like birlikte olmaz.","tag":"fiil-kalibi"}]},
+{"s":"Does she ___ in Istanbul?","opts":[{"t":"live","ok":true,"why":"does'tan sonra fiil yalın: live."},{"t":"lives","fb":"does zaten -s'yi taşıyor; fiil yalın kalır.","tag":"fiil-kalibi"},{"t":"living","fb":"does'tan sonra yalın hâl gelir.","tag":"fiil-kalibi"}]},
+{"s":"I ___ this song!","opts":[{"t":"love","ok":true,"why":"love durum fiilidir, -ing almaz."},{"t":"am loving","fb":"love genelde -ing almaz.","tag":"durum-fiili"},{"t":"loving","fb":"Fiil eksik ve -ing olmaz.","tag":"durum-fiili"}]},
+{"s":"The museum ___ at six o'clock.","opts":[{"t":"closes","ok":true,"why":"Program ve saatler için geniş zaman; it → -s."},{"t":"close","fb":"it ile -s gerekir.","tag":"tekil-cogul"},{"t":"is close","fb":"close burada fiil; is ile kullanılmaz.","tag":"fiil-kalibi"}]}]},
+
+m4:{t:"Merve 4",sub:"a / an, çoğullar, some / any",e:"🍎",who:"m",
+rules:[["a / an","Tekil, sayılabilen bir şey; meslekler.","a bag · an apple · I'm an architect.","an sesli sesten önce gelir"],["Çoğul: -s","Birden fazlası için -s; bazıları düzensiz.","two bags · three tickets · people · children","one ile tekil kalır: one bag"],["some / any","Sayılamayan ya da çoğul isimlerle 'biraz, birkaç'. Soruda ve olumsuzda genelde any.","some sugar · some eggs · Are there any tickets?","Sayılamayanlar: water, milk, sugar, money, luggage, furniture"]],
+trap:"<b>Türk tuzağı:</b> Türkçede sayıdan sonra çoğul eki gelmez (iki bilet). İngilizcede gelir: <b>two tickets</b>. Ama sayılamayanlar çoğul olmaz: <b>luggages</b>, <b>furnitures</b> yanlış.",
+q:[
+{"s":"Can I have ___ apple, please?","opts":[{"t":"an","ok":true,"why":"apple sesli sesle başlar: an."},{"t":"a","fb":"Sesli sesten önce an.","tag":"article"},{"t":"some","fb":"Tek bir elma istiyorsun: an apple.","tag":"article"}]},
+{"s":"Two ___, please.","opts":[{"t":"tickets","ok":true,"why":"İki tane: çoğul -s."},{"t":"ticket","fb":"Sayıdan sonra çoğul gerekir.","tag":"tekil-cogul"},{"t":"ticketes","fb":"Çoğul eki sadece -s.","tag":"tekil-cogul"}]},
+{"s":"Could we have ___ sugar?","opts":[{"t":"some","ok":true,"why":"Sayılamayan: some sugar."},{"t":"a","fb":"sugar sayılamaz, a almaz.","tag":"sayilamaz"},{"t":"two","fb":"sugar sayılamaz; some kullanılır.","tag":"sayilamaz"}]},
+{"s":"Are there ___ tables free?","opts":[{"t":"any","ok":true,"why":"Soruda genelde any."},{"t":"some","fb":"Bu soruda any daha doğal.","tag":"kelime-secimi"},{"t":"a","fb":"tables çoğul; a almaz.","tag":"tekil-cogul"}]},
+{"s":"We need new ___ for the bedroom.","opts":[{"t":"furniture","ok":true,"why":"furniture sayılamaz."},{"t":"furnitures","fb":"furniture sayılamaz, -s almaz.","tag":"sayilamaz"},{"t":"a furniture","fb":"Tek parça için a piece of furniture.","tag":"sayilamaz"}]},
+{"s":"There are three ___ in the café.","opts":[{"t":"children","ok":true,"why":"child'ın çoğulu düzensiz: children."},{"t":"childs","fb":"Düzensiz çoğul: children.","tag":"tekil-cogul"},{"t":"child","fb":"Üç tane: çoğul gerekir.","tag":"tekil-cogul"}]},
+{"s":"I'm ___ interior architect.","opts":[{"t":"an","ok":true,"why":"Meslek ve sesli ses: an."},{"t":"a","fb":"interior sesli sesle başlar: an.","tag":"article"},{"t":"the","fb":"Meslek söylerken a / an kullanılır.","tag":"article"}]}]},
+
+m5:{t:"Merve 5",sub:"Geçmiş zaman: was, were, -ed",e:"📸",who:"m",
+rules:[["was / were","am / is'in geçmişi was, are'ın geçmişi were.","It was delicious. · We were in London.","I / he / she / it → was; you / we / they → were"],["Düzenli fiiller: -ed","Çoğu fiil geçmişte -ed alır.","We visited the museum. · I booked a table.","Okunuş: visited 'vizitid', booked 'bukt'"],["Düzensiz fiiller","En sık olanları ezberle.","go → went · have → had · buy → bought · see → saw · eat → ate","Soruda did + yalın hâl: Did you see it?"]],
+trap:"<b>Türk tuzağı:</b> Geçmişte olumsuz ve soruda fiili de geçmiş yapmak. <b>I didn't went</b> yanlış, <b>I didn't go</b> doğru; did zaten geçmişi taşıyor.",
+q:[
+{"s":"The dinner ___ delicious.","opts":[{"t":"was","ok":true,"why":"it → was."},{"t":"were","fb":"dinner tekil: was.","tag":"tekil-cogul"},{"t":"is","fb":"Geçmişteki yemekten söz ediyoruz.","tag":"zaman"}]},
+{"s":"We ___ in London last week.","opts":[{"t":"were","ok":true,"why":"we → were."},{"t":"was","fb":"we ile were.","tag":"tekil-cogul"},{"t":"are","fb":"last week geçmiş: were.","tag":"zaman"}]},
+{"s":"Yesterday we ___ the British Museum.","opts":[{"t":"visited","ok":true,"why":"Düzenli fiil: -ed."},{"t":"visit","fb":"yesterday geçmiş: visited.","tag":"zaman"},{"t":"visiting","fb":"Fiil eksik ve zaman yanlış.","tag":"zaman"}]},
+{"s":"I ___ a lovely dress yesterday.","opts":[{"t":"bought","ok":true,"why":"buy düzensiz: bought."},{"t":"buyed","fb":"buy düzensizdir: bought.","tag":"fiil-kalibi"},{"t":"buy","fb":"yesterday geçmiş: bought.","tag":"zaman"}]},
+{"s":"We ___ to the theatre on Saturday.","opts":[{"t":"went","ok":true,"why":"go düzensiz: went."},{"t":"goed","fb":"go düzensizdir: went.","tag":"fiil-kalibi"},{"t":"go","fb":"Geçmişteki cumartesi için went.","tag":"zaman"}]},
+{"s":"I didn't ___ the email.","opts":[{"t":"see","ok":true,"why":"didn't + fiilin yalın hâli."},{"t":"saw","fb":"did geçmişi taşıyor; fiil yalın: see.","tag":"fiil-kalibi"},{"t":"seen","fb":"didn't + yalın hâl.","tag":"fiil-kalibi"}]},
+{"s":"___ you enjoy the show?","opts":[{"t":"Did","ok":true,"why":"Geçmiş zaman sorusu: Did you …?"},{"t":"Do","fb":"Gösteri geçmişte: Did.","tag":"zaman"},{"t":"Were","fb":"were ile enjoy birlikte olmaz.","tag":"soru-yapisi"}]}]}
 }
 };

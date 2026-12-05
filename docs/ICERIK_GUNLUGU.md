@@ -12,9 +12,18 @@ Claude Code, içerikte yeni bir alana ya da biçime ihtiyaç duyarsa buraya yaza
 
 ## Claude Code için bekleyen iş
 
-- (yok) v2 geçişi tamamlandı. İçerik `content-v2.js`'te kalabilir; dosya adını değiştirmeye gerek yok.
+- ✅ YAPILDI (Claude Code, 5 Aralık; üçü de motorda ve test edildi. Not: "Oynayan" Burak ya da Merve seçiliyse hata seçilen kişiye yazılır; "İkimiz" seçiliyse dersin sahibine, `g.who || 'b'`). **Merve'nin gramer yolu (5 Aralık):** İçerikte yeni bir rota var. Motorda üç küçük değişiklik gerekiyor (referans motorda üçü de yapıldı ve test edildi):
+  1. Ana sayfada `C.MGR` listesini "Merve'nin gramer yolu" başlığıyla, `C.CAREER` gibi sıralı kilitle göster. Dersler normal `C.GR` dersleri; `C.GR[id].who === "m"`.
+  2. Gramer sorusundaki yanlışı `logErr(g.who || 'b', …)` ile yaz; böylece Merve'nin dersindeki hatalar Merve'ye yazılır (şu an hepsi Burak'a gidiyor).
+  3. Ders önerisi: hata Merve'ninse `C.TAGSM[etiket]` (Merve'nin kendi dersi), Burak'ınsa `C.TAGS[etiket][1]` kullanılsın. Merve'ye B1-B2 seviyesindeki Burak derslerini önermeyelim.
 
 ## Değişiklikler
+
+### 5 Aralık 2026: Merve'nin gramer yolu
+- 5 yeni gramer dersi, A1–A2 seviyesinde, `who:"m"`: **m1** am / is / are (özne + fiil), **m2** kibar istekler (Can I have / Could you / I'd like), **m3** geniş zaman (I like / she likes, do / does), **m4** a / an, çoğullar, some / any, **m5** geçmiş zaman (was / were, -ed, düzensiz fiiller).
+- Her ders: 3 kural kartı, Türk tuzağı ve 7 soru. Her yanlış seçeneğin kendi açıklaması ve etiketi var.
+- Yeni alanlar: `C.MGR` (Merve'nin rota sırası), `C.TAGSM` (Merve'nin hata türü → kendi dersi).
+- Toplam: 13 gramer dersi, 94 gramer sorusu. `tools/check-content.js` MGR ve TAGSM'yi de kontrol ediyor. 0 hata, 0 uyarı.
 
 ### 5 Aralık 2026: İçerik turu 3
 - Yeni seyahat durakları (TRIP'te mimar'dan sonra): **museum** (Müze ve tiyatro), **phone** (Telefonda: masa ayırtma, taksi çağırma, isim heceleme).
