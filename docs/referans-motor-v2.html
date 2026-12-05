@@ -98,6 +98,14 @@ button:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
 .bub.n{background:var(--card);border:2px solid var(--line);border-bottom-left-radius:6px}
 .bub.b{background:var(--bur);margin-left:auto;border-bottom-right-radius:6px}
 .bub.m{background:var(--blush);margin-left:auto;border-bottom-right-radius:6px}
+.bub.pq{margin-left:0;border-bottom-left-radius:6px;border-bottom-right-radius:18px;border:2px dashed var(--plum)}
+.card2{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:18px;margin-bottom:12px}
+.card2 .who{display:flex;align-items:center;gap:10px;font-family:Fredoka,sans-serif;font-size:19px;margin-bottom:10px}
+.card2 .cue{font-size:17px;font-weight:700}
+.card2 .en{font-size:19px;font-weight:800;margin-top:10px;color:var(--plum)}
+.dots{display:flex;gap:6px;justify-content:center;margin:8px 0}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--plum)}
 .bub .t2{font-size:14px;color:var(--mute);margin-top:4px;font-style:italic}
 .bubtools{display:flex;gap:6px;margin-top:6px}
 .chip{font-size:13px;font-weight:800;background:var(--lav);border-radius:999px;padding:0 12px;min-height:34px}
@@ -197,7 +205,7 @@ app.innerHTML=`<header class="top"><h1>Burak &amp; Merve<small>Birlikte Londra y
 <p class="hint">Fotoğrafınızı eklemek için yuvarlaklara dokunun. Her doğru cevap ağacınıza bir 💗 ekler.</p>
 <div class="row2"><button class="btn" data-a="rev">🔁 Tekrar · ${d}</button><button class="btn soft" data-a="errs">📒 Hatalar · ${ne}</button></div>
 <h2 class="sec">Seyahat rotası</h2>${C.TRIP.map((id,i)=>stopBtn(id,isOpen(C.TRIP,i))).join('')}${C.SOON.map(soon).join('')}
-${C.MGR?`<h2 class="sec">Merve'nin gramer yolu</h2>${C.MGR.map((id,i)=>stopBtn(id,isOpen(C.MGR,i))).join('')}`:''}
+${C.MGR?`<h2 class="sec">Merve'nin yolu</h2>${C.MGR.map((id,i)=>stopBtn(id,isOpen(C.MGR,i))).join('')}`:''}
 <h2 class="sec">Burak'ın kariyer yolu</h2>${C.CAREER.map((id,i)=>stopBtn(id,isOpen(C.CAREER,i))).join('')}${C.SOONJ.map(soon).join('')}
 <div class="date"><h3>Bu akşamın görevi 💞</h3><p>${C.DATES[day()%C.DATES.length]}</p></div>`}
 
@@ -227,9 +235,9 @@ h=`${l.intro&&V.i===0?`<div class="trap">${l.intro}</div>`:''}<p class="q">Görs
 else if(V.s===1)h=quizBlock();
 else if(V.s===2){const sc=l.scene[V.t],me=sc.who;
 const bub=(c,who,t,tr,tools)=>`<div class="bub ${c}"><small>${who}</small>${t}${tr?`<div class="t2">${tr}</div>`:''}${tools||''}</div>`;
-const lg=V.log.map(x=>x[0]==='n'?bub('n',l.npc[0],x[1]):bub(x[0],N[x[0]],x[1])).join('');
+const lg=V.log.map(x=>x[0]==='n'?bub('n',l.npc[0],x[1]):x[0].endsWith('q')?bub(x[0][0]+' pq',N[x[0][0]]+' 💬',x[1]):bub(x[0],N[x[0]],x[1])).join('');
 const showTr=V.tr||me==='m';
-const cur=bub('n',l.npc[0],sc.npc,showTr?sc.npcTr:'',`<div class="bubtools"><button class="chip" data-a="say" data-v="${sb(sc.npc)}">🔊 Dinle</button>${me==='b'?`<button class="chip" data-a="trt">TR</button>`:''}</div>`);
+const cur=bub(sc.by?sc.by+' pq':'n',sc.by?N[sc.by]+' 💬':l.npc[0],sc.npc,showTr?sc.npcTr:'',`<div class="bubtools"><button class="chip" data-a="say" data-v="${sb(sc.npc)}">🔊 Dinle</button>${me==='b'?`<button class="chip" data-a="trt">TR</button>`:''}</div>`);
 const best=sc.opts.find(o=>o.ok===true);
 const pick=V.got!=null?sc.opts[V.got]:null;
 const mine=pick?bub(me,N[me],pick.t,pick.ok===true?(pick.tr||''):''):'';
@@ -244,6 +252,11 @@ h=`<div class="stage"><div class="fig"><span class="av n sm">${l.npc[1]}</span>$
 <div class="log">${lg}${cur}${mine}</div>
 ${pick?after:`<p class="turn">Sıra ${N[me]}'${me==='b'?'ta':'de'} ${me==='m'?'💗':'💜'}</p>${lastWrong?fbBox(lastWrong):''}${opts}`}
 <p class="count">${V.t+1} / ${l.scene.length}</p>`}
+else if(V.s===3&&l.script&&(V.sk||0)<l.script.length){const k=V.sk||0,x=l.script[k];
+h=`<div class="duo" style="padding:14px 16px;text-align:left"><h3 style="font-size:20px">💞 Rol kartları</h3><p style="font-size:15px;margin:6px 0 0">Telefonu sırası gelene verin. Önce Türkçesine bakıp İngilizcesini kendiniz söylemeyi deneyin, sonra kontrol edin.</p></div>
+<div class="card2"><div class="who">${av(x.who,'sm talk')}Sıra ${N[x.who]}'${x.who==='b'?'ta':'de'}</div><div class="cue">${x.tr}</div>${V.rv?`<div class="en">${x.en}</div><div class="row" style="justify-content:flex-start"><button class="chip" data-a="say" data-v="${sb(x.en)}">🔊 Dinle</button></div>`:`<button class="btn soft wide" data-a="rv">İngilizcesini göster</button>`}</div>
+<div class="dots">${l.script.map((_,i)=>`<i class="${i===k?'on':''}"></i>`).join('')}</div>
+<button class="btn wide" data-a="sk">${k<l.script.length-1?'Söyledim, sıradaki ›':'Senaryo bitti ›'}</button>`}
 else if(V.s===3)h=`<div class="duo"><div class="emo">💞</div><h3 style="font-size:22px">Birlikte görevi</h3><p>${l.duo}</p></div><button class="btn wide" data-a="fin">Yaptık! +5 💗</button>`;
 else h=`<div class="duo"><div class="emo">${l.e}</div><h3 style="font-size:26px">${l.t} tamam!</h3><p>Ağacınız büyüdü. ${V.mist?`Bu bölümde ${V.mist} hata yaptınız; hepsi Hatalarımız defterinde.`:'Hiç hata yapmadınız!'} Kelimeler birkaç gün sonra Tekrar'da karşınıza çıkacak.</p></div><button class="btn wide" data-a="home">Rotaya dön</button>`;
 app.innerHTML=lhead(`${l.e} ${l.t}`,Math.min(V.s,3))+h}
@@ -286,7 +299,7 @@ function newTurn(){V.got=null;V.wr=[];V.tr=false;V.so=shuf(range(LV[V.id].scene[
 
 const A={
 home(){V={n:'home'};render();top()},
-open(id){V={n:'lv',id,s:0,i:0,mist:0};render();top()},
+open(id){V={n:'lv',id,s:0,i:0,mist:0,sk:0,rv:false};render();top()},
 photo(w){document.getElementById('f'+w).click()},
 say(i){const s=SAY[+i];if(s)say(s[0],s[1])},
 wn(){const l=LV[V.id];if(V.i<l.words.length-1)V.i++;else{V.s=1;V.k=0;const pool=ALL.filter(x=>x.lid===V.id);V.items=shuf(pool);setOpts(pool)}render();top()},
@@ -298,8 +311,10 @@ sa(i){i=+i;const l=LV[V.id],sc=l.scene[V.t],o=sc.opts[i];
  if(o.ok){V.got=i;if(o.ok===true&&!V.wr.length)S.hearts++;say(o.t)}
  else{V.wr.push(i);V.mist++;logErr(sc.who,o.tag,`${l.t} · tur ${V.t+1}`,o.t,o.fix)}
  render()},
-sn(){const l=LV[V.id],sc=l.scene[V.t];V.log.push(['n',sc.npc],[sc.who,sc.opts[V.got].t]);if(V.t<l.scene.length-1){V.t++;newTurn();say(l.scene[V.t].npc)}else V.s=3;render()},
+sn(){const l=LV[V.id],sc=l.scene[V.t];V.log.push([sc.by?sc.by+'q':'n',sc.npc],[sc.who,sc.opts[V.got].t]);if(V.t<l.scene.length-1){V.t++;newTurn();say(l.scene[V.t].npc)}else V.s=3;render()},
 trt(){V.tr=!V.tr;render()},
+rv(){V.rv=true;const l=LV[V.id];say(l.script[V.sk||0].en);render()},
+sk(){V.sk=(V.sk||0)+1;V.rv=false;render();top()},
 fin(){S.done[V.id]=true;S.hearts+=5;V.s=4;render();top()},
 gram(id){V={n:'gram',id,k:-1,ok:0};render();top()},
 gs(){V.k=0;V.go=shuf(range(GR[V.id].q[0].opts.length));V.ans=null;render();top()},

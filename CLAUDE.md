@@ -78,6 +78,10 @@ Sahne turu (nesne):
 - Yanlış seçenekte `fb` (neden yanlış), `fix` (düzeltilmiş hâli) ve `tag` (hata etiketi, `docs/HATA_KATALOGU.md`) bulunur. Yanlış seçilince bunlar gösterilmeli ve hata defterine yazılmalı.
 - `alt`: mikrofon ve cümle kurma kontrolünde doğru kabul edilecek başka söyleyişler.
 
+Ortak sahnelere özel iki alan (sadece `who:"ikiniz"` bölümlerde):
+- **Tur alanı `by: "m" | "b"`:** Bu turda cümleyi NPC değil eşin söyler; cevabı diğer kişi verir (`who` her zaman `by`'ın tersidir). Balon, NPC balonu yerine söyleyen eşin balonu olarak, onun avatarıyla gösterilmeli.
+- **Bölüm alanı `script: [{who, en, tr}, …]`:** "Birlikte" adımındaki 6 satırlık rol kartlı mini senaryo. Önce bu oynanır, sonra `duo` metnindeki serbest görev yapılır.
+
 Kelime (nesne): `{e, w, tr, ex, exTr, note, oku, lvl}`. Burada `oku` okunuş ipucudur (ör. "risiit"), `lvl` de seviyedir ("A1"–"B2").
 
 Gramer sorusu (nesne): `{s, opts:[{t, ok:true, why}, {t, fb, tag}, …]}`

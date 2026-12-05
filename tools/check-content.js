@@ -29,9 +29,9 @@ if (C.SCHEMA !== 2) warn('SCHEMA: 2 bekleniyordu');
 for (const key of ['TRIP', 'CAREER', 'SOON', 'SOONJ', 'DATES', 'LV', 'GR']) if (!C[key]) err(`${key} eksik`);
 
 [...C.TRIP, ...C.CAREER].forEach((id) => { if (!C.LV[id] && !C.GR[id]) err(`Rotadaki "${id}" için içerik yok`); });
-for (const id in C.LV) if (!C.TRIP.includes(id) && !C.CAREER.includes(id)) warn(`"${id}" hiçbir rotada değil`);
+for (const id in C.LV) if (!C.TRIP.includes(id) && !C.CAREER.includes(id) && !(C.MGR || []).includes(id)) warn(`"${id}" hiçbir rotada değil`);
 for (const id in C.GR) if (!C.CAREER.includes(id) && !(C.MGR || []).includes(id)) warn(`"${id}" hiçbir gramer rotasında değil`);
-(C.MGR || []).forEach((id) => { if (!C.GR[id]) err(`MGR'deki "${id}" için ders yok`); else if (C.GR[id].who !== 'm') warn(`${id}: Merve'nin dersinde who:"m" olmalı`); });
+(C.MGR || []).forEach((id) => { if (C.LV[id]) { if (C.LV[id].who !== 'Merve') warn(`${id}: Merve'nin yolundaki bölümde who:"Merve" olmalı`); } else if (!C.GR[id]) err(`MGR'deki "${id}" için içerik yok`); else if (C.GR[id].who !== 'm') warn(`${id}: Merve'nin dersinde who:"m" olmalı`); });
 for (const k in (C.TAGSM || {})) if (!C.GR[C.TAGSM[k]]) err(`TAGSM: "${k}" için "${C.TAGSM[k]}" dersi yok`);
 
 const checkTag = (where, tag) => {
@@ -72,11 +72,23 @@ for (const id in C.LV) {
     seenWords[k] = id;
     words++;
   });
+  if (l.script != null) {
+    if (!Array.isArray(l.script) || l.script.length < 4) err(`${id}: script en az 4 satır olmalı`);
+    else l.script.forEach((x, j) => {
+      if (!['m', 'b'].includes(x.who) || !x.en || !x.tr) err(`${id} script ${j + 1}: {who, en, tr} eksik`);
+      if (j > 0 && x.who === l.script[j - 1].who) warn(`${id} script ${j + 1}: aynı kişi art arda konuşuyor`);
+    });
+  }
   l.scene.forEach((s, i) => {
     const where = `${id} tur ${i + 1}`;
     if (!s.npc || !s.npcTr) err(`${where}: karşı tarafın cümlesi ya da Türkçesi yok`);
     if (!['m', 'b'].includes(s.who)) err(`${where}: who "m" ya da "b" olmalı`);
     if (l.who === 'Burak' && s.who !== 'b') err(`${where}: Burak'ın bölümünde sıra hep "b" olmalı`);
+    if (s.by != null) {
+      if (!['m', 'b'].includes(s.by)) err(`${where}: by "m" ya da "b" olmalı`);
+      else if (s.by === s.who) err(`${where}: by ile who aynı kişi olamaz (kişi kendine soru sormaz)`);
+      if (l.who !== 'ikiniz') warn(`${where}: by sadece ortak sahnelerde anlamlı`);
+    }
     checkOpts(where, s.opts, true);
     const best = (s.opts || []).find((o) => o.ok === true);
     if (best && !best.tr) err(`${where}: doğru cevabın Türkçesi (tr) yok`);

@@ -14,12 +14,41 @@ Claude Code, içerikte yeni bir alana ya da biçime ihtiyaç duyarsa buraya yaza
 
 ## Claude Code için bekleyen iş
 
-- ✅ YAPILDI (Claude Code, 5 Aralık; üçü de motorda ve test edildi. Not: "Oynayan" Burak ya da Merve seçiliyse hata seçilen kişiye yazılır; "İkimiz" seçiliyse dersin sahibine, `g.who || 'b'`). **Merve'nin gramer yolu (5 Aralık):** İçerikte yeni bir rota var. Motorda üç küçük değişiklik gerekiyor (referans motorda üçü de yapıldı ve test edildi):
-  1. Ana sayfada `C.MGR` listesini "Merve'nin gramer yolu" başlığıyla, `C.CAREER` gibi sıralı kilitle göster. Dersler normal `C.GR` dersleri; `C.GR[id].who === "m"`.
-  2. Gramer sorusundaki yanlışı `logErr(g.who || 'b', …)` ile yaz; böylece Merve'nin dersindeki hatalar Merve'ye yazılır (şu an hepsi Burak'a gidiyor).
-  3. Ders önerisi: hata Merve'ninse `C.TAGSM[etiket]` (Merve'nin kendi dersi), Burak'ınsa `C.TAGS[etiket][1]` kullanılsın. Merve'ye B1-B2 seviyesindeki Burak derslerini önermeyelim.
+### ✅ YAPILDI (Claude Code, 5 Aralık; 7 madde motorda, 47 bölüm İkimiz ve tek kişi modunda uçtan uca oynandı, JS hatası yok, taşma yok. Ek: Aşama 5 "Kur" adımı, Sahne ile Birlikte arasında; en iyi cevap kelime kartlarıyla kurulur, Burak'a yanlış seçeneklerden 2 tuzak kelime, Merve'ye 1.) ORTAK MOD (İkimiz) İYİLEŞTİRMESİ (5 Aralık akşamı, öncelikli)
+İçerik hazır ve referans motorda (`docs/referans-motor-v2.html`) 1 ve 2 çalışıyor. Hepsini kendi motorunda, kendi tasarımınla yap:
+
+1. **Eşin sorduğu turlar (`by`):** 21 ortak sahnenin her birinin son turunda soruyu NPC değil eş soruyor (`by:"m"` ya da `by:"b"`), doktor sahnesinde bir tur daha var. NPC balonu yerine soran eşin balonu ve avatarı gösterilsin (karakter `talk` karesiyle konuşsun), cevap verecek kişi `think` karesinde beklesin. Geçmiş loglarda da bu balonlar eşin balonu olarak kalsın.
+2. **Rol kartları (`script`):** "Birlikte" adımında önce 6 satırlık senaryo oynansın:
+   - Sırası gelenin avatarı ve satırın Türkçesi görünsün.
+   - "İngilizcesini göster" ile İngilizcesi açılsın.
+   - 🔊 ile dinlensin, 🎤 Söyle ile söylenen `en` satırıyla karşılaştırılsın.
+   - Bitince mevcut `duo` (serbest) görevi gelsin.
+3. **Telefon el değiştirme ekranı:** "İkimiz" modunda sıra kişi değiştirince kısa bir geçiş kartı göster: "Sıra Merve'de 💗", Merve'nin `wave` karesiyle, dokununca devam. Ayarlardan kapatılabilsin.
+4. **Eşinden ipucu:** "İkimiz" modunda yanlış cevaptan sonra "💡 Eşinden ipucu" düğmesi çıksın. Cevabı vermez, eşin okuyacağı bir yardım gösterir:
+   - Merve'nin turunda: en iyi cevabın Türkçesi (`tr`). Burak bunu okur, Merve İngilizcesini kendisi kurar.
+   - Burak'ın turunda: yanlış seçeneklerdeki en sık etiketin adı (ör. "Dikkat: Zaman"). Merve okur.
+5. **Kişiye göre puan ve takım bonusu:** "İkimiz" modunda her kişinin kalpleri ayrı sayılsın, ağaç ortak kalsın. Sahne sonunda iki karakter `happy` karesiyle sevinsin ve kişi başı doğru oranı görünsün. İkiniz de kendi turlarınızın hepsini ilk denemede bilirseniz "Takım bonusu +3 💗".
+6. **Merve'nin yolu başlığı:** "Merve'nin gramer yolu" → "Merve'nin yolu" (içinde artık sahneler de var).
+7. **Uzun rotalar:** Bitmiş durakları katla ("12 durak tamamlandı ▸") ya da rotayı bölümlere ayır (Londra · İskoçya · Ev · Paris).
+
+Bitirince bu bölümün başına "✅ YAPILDI" yaz.
 
 ## Değişiklikler
+
+### 5 Aralık 2026 (akşam): Ortak mod iyileştirmesi
+- 21 ortak sahnenin her birine eşlerin birbirine sorduğu bir tur eklendi (`by`). Sahnelerin yarısında Merve soruyor ve Burak'ın cevabında bir tuzak var; diğer yarısında Burak soruyor ve Merve A2 seviyesinde cevaplıyor. Doktor sahnesindeki "Merve gülümsüyor" turu da `by:"m"` oldu.
+- 21 ortak sahneye 6 satırlık rol kartlı mini senaryo eklendi (`script`). Merve'nin satırları A1–A2, Burak'ınkiler B1.
+- Akış düzeltmeleri: otelde uyandırma servisi turu "Enjoy your stay"den sonraya alındı (bölümdeki sıra değişti, `npc` cümleleri değişmedi).
+- `tools/check-content.js` artık `by` ve `script` alanlarını da kontrol ediyor.
+- Toplam: 47 bölüm, 399 sahne turu. Kontrol: 0 hata, 0 uyarı. Referans motorda bütün ortak sahneler uçtan uca oynandı: JS hatası yok, taşma yok.
+
+### 5 Aralık 2026 (öğleden sonra): Büyük içerik turu A–D
+**A. Mevcut bölümler derinleştirildi.** Bütün bölümler en az 8 tur (26 yeni tur, sadece ekleme; mevcut `npc` ve `s` cümleleri değişmedi). Bütün Merve turlarında `alt` var. 60 kelimenin `lvl` alanı gerçek seviyeye göre düzeltildi.
+**B. İkiniz için 8 yeni sahne (TRIP):** doctor, cinema, returns, lost, anniv (Londra'da, neighbour'dan sonra), car (Edinburgh'dan sonra), weekend ve paris (air'den sonra; hikâyenin 2. bölümü).
+**C. Merve:** 5 yeni ders (m6 Present Continuous, m7 karşılaştırma, m8 going to, m9 yer edatları, m10 sahiplik) ve 7 sahne (bakery, friend, routine, yoga, client2, clientcall, feelings). `C.MGR` artık ders + sahne karışık 17 adım. `C.TAGSM` güncellendi (zaman → m6, edat → m9).
+**D. Burak:** 5 yeni ders (g9 dolaylı anlatım, g10 geçmiş için if, g11 must/might/can't, g12 who/which/where/whose, g13 phrasal verb'ler) ve 8 sahne (job8 STAR mülakatı, perf, oncall, explain, small, vendor, onboard, slack), CAREER sonunda.
+- Toplam: 47 bölüm, 376 kelime, 378 sahne turu, 23 gramer dersi, 164 gramer sorusu. Kontrol: 0 hata, 0 uyarı. Referans motorda uçtan uca oynandı: JS hatası yok, taşma yok.
+- Bu turun scriptleri: `tools/icerik/turA.js` … `turD.js`.
 
 ### 5 Aralık 2026: İçerik turu 5
 - Merve'nin günlük hayat sahneleri (`who:"Merve"`, bütün turlar "m", A1–A2), TRIP'te phone'dan sonra: **hair** (Kuaförde), **post** (Postanede), **neighbour** (Komşuyla sohbet).
