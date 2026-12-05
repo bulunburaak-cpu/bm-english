@@ -284,3 +284,19 @@ button:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
 .fix.wasfix{margin-top:10px;flex-wrap:wrap}
 .fix.wasfix span{white-space:normal}
 .fix.wasfix span{text-transform:none;letter-spacing:0;font-size:13px;flex-basis:100%}
+/* Nasıl birlikte oynarız? */
+.guidebtn{display:block;width:100%;margin-top:10px;background:var(--card);border:2px dashed var(--plum);border-radius:18px;padding:8px 14px;font-weight:800;color:var(--plum)}
+.ghero{background:linear-gradient(var(--lav),var(--blush));border-radius:24px;padding:14px;text-align:center}
+.ghero .pair{display:flex;justify-content:center;gap:6px}
+.ghero p{margin:6px 0 0;font-weight:700}
+.gh{font-size:20px;margin:22px 0 10px}
+.glevel{display:flex;flex-direction:column;gap:8px}
+.gm,.gb{display:flex;gap:10px;align-items:center;border-radius:18px;padding:10px 12px}
+.gm{background:var(--blush)}.gb{background:var(--bur)}
+.gm b,.gb b{font-family:Fredoka,sans-serif;font-size:19px;font-weight:600}
+.gm small,.gb small{margin-left:8px;font-weight:800;color:var(--plum);font-size:13px}
+.gm p,.gb p{margin:2px 0 0;font-size:15px}
+.gcard{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px 14px;margin-bottom:8px}
+.gcard .ge{font-size:26px;line-height:1.2}
+.gcard b{font-size:16px}
+.gcard p{margin:2px 0 0;font-size:15px}

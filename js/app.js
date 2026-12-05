@@ -176,6 +176,7 @@ const couple=cift?`<img class="cift" src="${cift}" alt="Burak ve Merve Londra'da
 app.innerHTML=`<header class="top"><h1>Burak &amp; Merve<small>Birlikte Londra yolculuğu</small></h1><div class="tools">${muteBtn()}<div class="hearts">💗 ${fmtH(S.hearts)}</div></div></header>
 <section class="hero${cift?' has-cift':''}">${sky()}${couple}<div class="treebox"><span class="tr-e">${t.e}</span><div style="flex:1"><b>Aşk ağacınız: ${t.n}</b><div class="bar"><i style="width:${t.pct}%"></i></div></div><small>${t.nx?`${fmtH(t.nx[0]-S.hearts)} 💗 kaldı`:'Tam çiçek'}</small></div></section>
 <div class="playing"><span>Oynayan:</span><button class="whochip" data-a="who">${S.who==='biz'?'👫':'👤'} ${N[S.who]} <small>değiştir</small></button></div>
+<button class="guidebtn" data-a="guide">💞 Nasıl birlikte oynarız?</button>
 <div class="phs"><span>💗 Merve ${fmtH(S.ph.m||0)}</span><span>💜 Burak ${fmtH(S.ph.b||0)}</span></div>
 ${cift||art?'':'<p class="hint">Fotoğrafınızı eklemek için yuvarlaklara dokunun.</p>'}
 <div class="row2"><button class="btn" data-a="rev">🔁 Tekrar · ${d}</button><button class="btn soft" data-a="errs">📒 Hata defteri · ${ne}</button></div>
@@ -184,6 +185,30 @@ ${sugCard()}
 ${C.MGR&&C.MGR.length?`<h2 class="sec">Merve'nin yolu</h2><p class="hint" style="margin-top:-4px">Kısa dersler ve günlük hayat sahneleri (A1–A2).</p>${route(C.MGR,'m','adım')}${(C.SOONM||[]).map(soon).join('')}`:''}
 <h2 class="sec">Burak'ın kariyer yolu</h2>${route(C.CAREER,'c','adım')}${(C.SOONJ||[]).map(soon).join('')}
 <div class="date"><h3>Bu akşamın görevi 💞</h3><p>${C.DATES[day()%C.DATES.length]}</p></div>`}
+
+/* Nasıl birlikte oynarız? Kısa rehber */
+function guide(){
+const card=(e,t,b)=>`<div class="gcard"><span class="ge">${e}</span><div><b>${t}</b><p>${b}</p></div></div>`;
+app.innerHTML=`<div class="lhead"><button class="back" data-a="home">‹ Ana sayfa</button><h2>Nasıl oynarız? 💞</h2></div>
+<div class="ghero"><div class="pair">${chr('m','md')}${chr('b','md')}</div><p>Tek telefon, yan yana iki kişi.<br>“Kim oynuyor?” ekranında <b>İkimiz</b>'i seçin.</p></div>
+<h3 class="gh">Kim neyi çözüyor?</h3>
+<div class="glevel"><div class="gm">${chr('m','sm')}<div><b>Merve</b><small>A1–A2</small><p>Kısa, hemen işe yarayan cümleler: <i>Can I have…? Where is…?</i></p></div></div>
+<div class="gb">${chr('b','sm')}<div><b>Burak</b><small>B1–B2</small><p>İçinde gramer tuzağı olan uzun cümleler: zamanlar, <i>in/on/at</i>, article'lar.</p></div></div></div>
+<p class="hint">Sahnede sıra kimdeyse soru onun seviyesinde gelir. Kelimeler ikinizin ortak kelimeleri (A2); Burak için ısınma turu sayılır.</p>
+<h3 class="gh">Bir bölüm 5 adım</h3>
+${card('📖','1. Kelimeler','Görsele bakın, 🔊 ile dinleyin, birlikte sesli söyleyin. Biliyorsanız <b>Biliyoruz, teste geç</b>.')}
+${card('🧠','2. Hatırla','Sırayla: bir kelime Merve\'ye, bir kelime Burak\'a. Kalp, bilen kişiye yazılır.')}
+${card('🎬','3. Sahne','Sırası gelen cevabı seçer, sonra 🎤 ile sesli söyler. Son turda soruyu garson değil eşiniz sorar 😉')}
+${card('🧩','4. Kur','Doğru cevabı kelime kartlarından kurun. Burak\'ın kartlarında tuzak kelimeler var!')}
+${card('💞','5. Birlikte','Rol kartları: sırası gelen kendi satırının Türkçesine bakıp İngilizcesini söyler. Sonra telefonsuz mini görev.')}
+<h3 class="gh">Küçük kurallar</h3>
+${card('📱','Telefonu verin','“Sıra Merve\'de 💗” kartı çıkınca telefonu ona uzatın. Kartı “Kim oynuyor?” ekranından kapatabilirsiniz.')}
+${card('💡','İpucu verin, cevabı değil','Eşiniz yanılınca <b>Eşinden ipucu</b>\'na dokunun ve sadece size gösterileni okuyun. Merve\'ye cümlenin Türkçesi, Burak\'a tuzağın adı çıkar.')}
+${card('🏆','Takım bonusu','Sahnede ikiniz de kendi turlarınızın hepsini ilk denemede bilirseniz <b>+3 💗</b>.')}
+${card('🌳','Ağaç ortak','Kalpleriniz ayrı sayılır ama ağaç ikinizin. Her bölüm bitince büyür.')}
+${card('📒','Hata ayıp değil','Her yanlış, doğrusuyla Hata defterine yazılır ve birkaç gün sonra Tekrar\'da yeniden sorulur.')}
+<div class="date"><h3>Bu akşam için öneri 🌙</h3><p>Günde bir durak yeter. Kahvenizi alın, yan yana oturun, Tekrar ile başlayın, sonra sıradaki durağa geçin.</p></div>
+<button class="btn wide" data-a="home" style="margin-top:16px">Hadi oynayalım ›</button>`}
 
 function whoPick(){
 app.innerHTML=`<div class="whohead"><h1>Kim oynuyor?</h1><p>Hataları ve ilerlemeyi kişiye göre tutuyoruz. Aynı telefonda birlikte oynuyorsanız <b>İkimiz</b>'i seçin: sahnede sırası gelenin hatası ona yazılır.</p></div>
@@ -378,7 +403,7 @@ function copyText(txt,done){const fallback=()=>{try{const t=document.createEleme
 try{if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(txt).then(()=>done(true),fallback);else fallback()}catch(e){fallback()}}
 
 function render(){SAY=[];SPKT=[];SPKG++;try{if(SPK.listening&&SPK.listening())SPK.stopListen();if(SPK.recording&&SPK.recording())SPK.stopRecord()}catch(e){}
-if(V.n==='who')whoPick();else if(V.n==='home')home();else if(V.n==='lv')level();else if(V.n==='gram')gram();else if(V.n==='errs')errs();else rev();
+if(V.n==='who')whoPick();else if(V.n==='home')home();else if(V.n==='lv')level();else if(V.n==='gram')gram();else if(V.n==='errs')errs();else if(V.n==='guide')guide();else rev();
 CH.mount();save()}
 const cheer=(ws,ok)=>{ws.forEach(w=>CH.react(w,ok?'happy':'oops'));ok?SND.ok():SND.no()};
 const top=()=>window.scrollTo({top:0});
@@ -394,7 +419,7 @@ home(){if(V.n==='lv'&&V.s>=1&&V.s<=4&&!S.done[V.id]&&!confirm('Bölümden çık�
  if(V.n==='gram'&&V.k>=0&&V.k<(GR[V.id]?GR[V.id].q.length:0)&&!confirm('Dersten çıkılsın mı? Kaldığınız soru kaydedilmez.'))return;
  V={n:'home'};render();top()},
 who(){V={n:'who'};render();top()},
-setwho(w){S.who=w;V={n:'home'};render();top();(w==='biz'?['m','b']:[w]).forEach(x=>CH.react(x,'wave'))},
+setwho(w){S.who=w;if(w==='biz'&&!S.seenGuide){S.seenGuide=true;V={n:'guide'};render();top();return}V={n:'home'};render();top();(w==='biz'?['m','b']:[w]).forEach(x=>CH.react(x,'wave'))},
 open(id){V={n:'lv',id,s:0,i:0,mist:0};render();top();PL(LV[id]).forEach(w=>CH.react(w,'wave'))},
 photo(w){document.getElementById('f'+w).click()},
 say(i){const s=SAY[+i];if(s)say(s[0],s[1],s[2])},
@@ -496,6 +521,7 @@ ra(i){i=+i;if(V.ans!=null)return;const it=V.items[V.k],sc=it.k==='s'?it.sc:null,
  if(o.ok){addH(who,o.ok===true?1:.5);stat(who,true)}
  else{const best=bestOf(opts);if(sc)logErr(who,o.tag,`Tekrar · ${LV[it.lid].t}`,o.t,o.fix||best.t);else logErr(who,o.tag,`Tekrar · ${GR[it.gid].t}`,fillS(it.q.s,o.t),fillS(it.q.s,best.t))}
  render();cheer(reactors(),!!o.ok)},
+guide(){V={n:'guide'};render();top()},
 errs(){V={n:'errs',who:S.who==='biz'?'all':S.who};render();top()},
 ew(w){V.who=w;render()},
 sugx(){S.sug.shift();render()},
