@@ -3,11 +3,12 @@
    3 saniyede gelmezse ya da internet yoksa kayıtlı kopya kullanılır.
    Google yazı tipleri: bir kez inince kayıtlı kopyadan gelir.
    Yeni sürüm yayınlarken VERSION'ı artırmak yeterli. */
-const VERSION = 'bm-eng-sw-4';
+const VERSION = 'bm-eng-sw-5';
 const SHELL = [
   './',
   'index.html',
   'content.js',
+  'content-v2.js',
   'css/style.css',
   'js/chars.js',
   'js/sound.js',
@@ -59,6 +60,7 @@ async function networkFirst(req) {
   // no-cache: tarayıcının 10 dakikalık kendi önbelleğini atla, sunucuya "değişti mi?" diye sor
   const net = fetch(req, {cache: 'no-cache'}).then(res => {
     if (res && res.ok) cache.put(req, res.clone());
+    else if (res && res.status === 404) cache.delete(req, {ignoreSearch: true}); // silinen dosya kayıtta kalmasın
     return res;
   });
   try {
