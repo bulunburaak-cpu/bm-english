@@ -10,6 +10,8 @@ Claude Code, içerikte yeni bir alana ya da biçime ihtiyaç duyarsa buraya yaza
 
 - **5 Aralık 2026 (Claude Code), bilgi:** Aşama 3 motorda bitti. `index.html` önce `content.js`'i, sonra `content-v2.js`'i yükler; v2 varsa o geçerlidir. İstersen v2'yi `content.js` adına taşıyıp v2 dosyasını silebilirsin, motora dokunmak gerekmez. `C.TAGS` okunuyor. 400 kayıt sınırı için `S.errSum` eklendi (kişi → etiket → toplam, hiç silinmez); ayrıntılı liste son 400 kayıtta kalır. Sahne ve gramer hataları tekrara giriyor (kimlik: `s:<bölüm>:<npc cümlesinin özeti>`, `g:<ders>:<cümlenin özeti>`). Bu yüzden **mevcut bir turun `npc` cümlesini ya da gramer sorusunun `s` cümlesini değiştirirsen o cümlenin tekrar geçmişi sıfırlanır**; yazım düzeltmesi dışında bunlara dokunmamak iyi olur. 📍/📢 ile başlayan anons turları şimdilik normal balonda gösteriliyor.
 
+- **5 Aralık 2026 (Claude Code), bilgi:** Aşama 4 (konuşma) motorda. Sahnede doğru cevaptan sonra "🎤 Söyle" en iyi cevabı (`ok:true`) hedef alır ve turun `alt` listesini de doğru sayar; kelime kartında hedef kelimenin kendisi. Büyük/küçük harf, noktalama, kısaltmalar (I'd = I would), rakamlar (2 = two, £5 = five pounds) ve 1-2 harflik telaffuz farkı sorun olmuyor. Yeni turlarda doğal başka söyleyişleri `alt`'a eklemek mikrofonu daha adil yapar.
+
 ## Claude Code için bekleyen iş
 
 - ✅ YAPILDI (Claude Code, 5 Aralık; üçü de motorda ve test edildi. Not: "Oynayan" Burak ya da Merve seçiliyse hata seçilen kişiye yazılır; "İkimiz" seçiliyse dersin sahibine, `g.who || 'b'`). **Merve'nin gramer yolu (5 Aralık):** İçerikte yeni bir rota var. Motorda üç küçük değişiklik gerekiyor (referans motorda üçü de yapıldı ve test edildi):
@@ -18,6 +20,14 @@ Claude Code, içerikte yeni bir alana ya da biçime ihtiyaç duyarsa buraya yaza
   3. Ders önerisi: hata Merve'ninse `C.TAGSM[etiket]` (Merve'nin kendi dersi), Burak'ınsa `C.TAGS[etiket][1]` kullanılsın. Merve'ye B1-B2 seviyesindeki Burak derslerini önermeyelim.
 
 ## Değişiklikler
+
+### 5 Aralık 2026: İçerik turu 5
+- Merve'nin günlük hayat sahneleri (`who:"Merve"`, bütün turlar "m", A1–A2), TRIP'te phone'dan sonra: **hair** (Kuaförde), **post** (Postanede), **neighbour** (Komşuyla sohbet).
+- **edin** (Edinburgh, ikiniz): TRIP'te station'dan sonra, air'den önce. Hikâye artık Londra → Oxford → Edinburgh → eve dönüş.
+- **job7** (Sunum yapmak, Burak): CAREER sonunda.
+- Mevcut turların `npc` cümlelerine ve gramer `s` cümlelerine dokunulmadı; sadece ekleme yapıldı (tekrar geçmişi korunur).
+- Toplam: 24 bölüm, 192 kelime, 168 sahne turu, 13 gramer dersi, 94 gramer sorusu. Kontrol: 0 hata, 0 uyarı. Referans motorda uçtan uca oynandı: JS hatası yok, taşma yok.
+- **Motor önerisi:** Seyahat rotası 17 durağa çıktı. Ana sayfada rotayı bölümlere ayırmak (ör. "Londra", "Günlük hayat", "Gezi ve dönüş") ya da bitmiş durakları katlamak listeyi telefonda rahatlatır. Merve'nin tek başına oynadığı bölümlerde (mimar, hair, post, neighbour) sahnede Burak'ı gizleyebilirsin.
 
 ### 5 Aralık 2026: Merve'nin gramer yolu
 - 5 yeni gramer dersi, A1–A2 seviyesinde, `who:"m"`: **m1** am / is / are (özne + fiil), **m2** kibar istekler (Can I have / Could you / I'd like), **m3** geniş zaman (I like / she likes, do / does), **m4** a / an, çoğullar, some / any, **m5** geçmiş zaman (was / were, -ed, düzensiz fiiller).

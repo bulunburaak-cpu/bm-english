@@ -205,3 +205,19 @@ button:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
 /* Kısa bilgi kutusu (ör. ses gelmiyorsa) */
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(520px,calc(100% - 32px));z-index:60;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);border-radius:16px;padding:12px 8px 12px 14px;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .toast button{flex:none;width:44px;height:44px;color:inherit;font-size:16px}
+/* Aşama 4: konuşma paneli */
+.spk{background:var(--card);border:2px dashed var(--line);border-radius:18px;padding:10px;margin:12px 0}
+.spkbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.spkbtns .btn{flex:1 1 140px;padding:10px 12px}
+.spk .btn.on{background:var(--plum);color:var(--onplum);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--plum) 25%,transparent)}}
+.spkout:empty{display:none}
+.spkout{margin-top:8px;text-align:center}
+.spkres{display:flex;flex-direction:column;align-items:center;gap:6px}
+.spkres small{color:var(--mute);font-size:13px}
+.spkw{font-family:Fredoka,sans-serif;font-size:21px;line-height:1.5;margin:2px 0}
+.spkw span{border-radius:8px;padding:0 4px}
+.sw-ok{background:var(--ok);color:var(--ink)}
+.sw-no{background:var(--blush);text-decoration:underline wavy #d0657b;text-underline-offset:4px}
+.spkq{font-weight:800;margin:14px 4px 0}
+.sent.sm{font-size:19px;padding:12px 14px}
